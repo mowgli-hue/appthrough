@@ -16,8 +16,9 @@ function Checkout() {
   const saved = (() => { try { return { ...JSON.parse(localStorage.getItem('appthru_customer') || '{}'), ...(getCustomer() || {}) }; } catch { return {}; } })();
   const [name, setName] = useState(saved.name || '');
   const [phone, setPhone] = useState(saved.phone || '');
-  const [note, setNote] = useState('');
-  const [showNote, setShowNote] = useState(false);
+  const sayNote = (() => { try { return sessionStorage.getItem('appthru_sayit_note') || ''; } catch { return ''; } })();
+  const [note, setNote] = useState(sayNote);
+  const [showNote, setShowNote] = useState(Boolean(sayNote));
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
 
@@ -258,7 +259,7 @@ function Checkout() {
       });
     }
 
-    try { localStorage.setItem('appthru_customer', JSON.stringify({ name: f.name.trim(), phone: f.phone })); } catch {}
+    try { localStorage.setItem('appthru_customer', JSON.stringify({ name: f.name.trim(), phone: f.phone })); sessionStorage.removeItem('appthru_sayit_note'); } catch {}
     clearCart();
     navigate(`/order/${order.id}`);
   };

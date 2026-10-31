@@ -9,6 +9,7 @@ const email = require('./email');
 const clover = require('./clover');
 const payments = require('./payments');
 const statement = require('./statement');
+const sayit = require('./sayit');
 const auth = require('./auth');
 const rateLimit = require('express-rate-limit');
 const menuImport = require('./menu-import');
@@ -380,6 +381,25 @@ function estimatePrepMinutes(items) {
   }
   return Math.max(5, maxPrep || 12);
 }
+
+// "Just say it": one typed/spoken line -> draft cart (no conversation)
+const sayItLimiter = rateLimit({ windowMs: 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { error: 'Slow down a little' } });
+app.post('/api/sayit', sayItLimiter, async (req, res) => {
+  const { restaurant_id, text, cart } = req.body || {};
+  const r = db.prepare('SELECT id, name FROM restaurants WHERE id = ? AND id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL)').get(restaurant_id);
+  if (!r) return res.status(404).json({ error: 'Restaurant not found' });
+  try {
+    const out = await sayit.parseOrder({
+      restaurantId: r.id, restaurantName: r.name, text: String(text || '').slice(0, 500),
+      cart: Array.isArray(cart) ? cart.slice(0, 30).map(c => ({ name: String(c.name || '').slice(0, 80), quantity: parseInt(c.quantity, 10) || 1 })) : [],
+      customerId: auth.optionalCustomerId(req),
+    });
+    res.json(out);
+  } catch (e) {
+    console.error('[sayit]', e.message);
+    res.status(500).json({ error: 'Could not read that' });
+  }
+});
 
 // Create an order (delivery OR walk-up pickup)
 app.post('/api/orders', orderLimiter, (req, res) => {

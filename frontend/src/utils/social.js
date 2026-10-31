@@ -45,16 +45,32 @@ async function ensureInit() {
   initialized = true;
 }
 
+function friendly(err, provider) {
+  const m = String((err && err.message) || err || '');
+  // Old app build: the native sign-in module isn't in this version of the app
+  if (/not implemented|not available|UNIMPLEMENTED|plugin.*not/i.test(m)) {
+    return new Error(`Please update App-Thru from the ${platform() === 'ios' ? 'App Store' : 'Play Store'} to sign in with ${provider === 'apple' ? 'Apple' : 'Google'}.`);
+  }
+  if (/cancel|canceled|cancelled|1001|user closed|popup_closed/i.test(m)) return new Error('cancelled');
+  if (/network|offline|failed to fetch/i.test(m)) return new Error('No internet connection. Please try again.');
+  return new Error(m.length > 4 && m.length < 140 ? m : 'Sign-in failed. Please try again or use email.');
+}
+
 export async function signInWith(provider) {
-  await ensureInit();
-  const { SocialLogin } = await import('@capgo/capacitor-social-login');
-  const res = await SocialLogin.login({
-    provider,
-    options: provider === 'google' ? { scopes: ['email', 'profile'] } : { scopes: ['name', 'email'] },
-  });
+  let res;
+  try {
+    await ensureInit();
+    const { SocialLogin } = await import('@capgo/capacitor-social-login');
+    res = await SocialLogin.login({
+      provider,
+      options: provider === 'google' ? { scopes: ['email', 'profile'] } : { scopes: ['name', 'email'] },
+    });
+  } catch (err) {
+    throw friendly(err, provider);
+  }
   const r = res?.result || {};
-  const idToken = r.idToken || r.identityToken;
-  if (!idToken) throw new Error('Sign-in was cancelled');
+  const idToken = r.idToken || r.identityToken || (r.accessToken && r.accessToken.token ? null : null);
+  if (!idToken) throw new Error('cancelled');
   const p = r.profile || {};
   const name = [p.givenName, p.familyName].filter(Boolean).join(' ') || p.name || '';
   const out = await fetch('/api/customers/social', {

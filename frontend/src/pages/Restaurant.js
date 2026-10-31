@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MenuItem from '../components/MenuItem';
+import SayItBar from '../components/SayItBar';
 import { useCart } from '../context/CartContext';
 
 function Restaurant() {
@@ -111,6 +112,8 @@ function Restaurant() {
           </div>
         </div>
       </div>
+
+      <SayItBar restaurant={restaurant} />
 
       <nav className="v2-tabs" aria-label="Search and categories">
         <div className="v2-search-row">

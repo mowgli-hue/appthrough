@@ -21,7 +21,7 @@ export function SignIn() {
       const data = await signInWith(provider);
       navigate(data.customer.phone ? '/' : '/account?welcome=1', { replace: true });
     } catch (err) {
-      if (!/cancel/i.test(err.message || '')) setError(err.message || 'Sign-in failed');
+      if (!/^cancelled$/i.test(err.message || '')) setError(err.message || 'Sign-in failed');
     }
     setBusy(false);
   };
