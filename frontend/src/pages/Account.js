@@ -94,6 +94,8 @@ export function SignIn() {
 
         <p className="auth-foot">
           Own a restaurant?{' '}
+          <button type="button" className="auth-linkbtn" onClick={() => navigate('/login')}>Restaurant sign in</button>
+          <span aria-hidden="true"> · </span>
           <button type="button" className="auth-linkbtn" onClick={() => openInBrowser('/register')}>Partner with App-Thru</button>
         </p>
         <p className="auth-legal">

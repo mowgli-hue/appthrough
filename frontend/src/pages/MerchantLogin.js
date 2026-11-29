@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { saveSession } from '../utils/auth';
+import { isNativeApp } from '../utils/customer';
 
 function MerchantLogin() {
   const navigate = useNavigate();
@@ -25,7 +26,10 @@ function MerchantLogin() {
         return;
       }
       saveSession(data.token, data.merchant?.restaurantId);
-      if (data.merchant?.restaurantId) {
+      if (data.merchant?.restaurantId && isNativeApp()) {
+        try { localStorage.setItem('appthru_mode', 'restaurant'); } catch {}
+        navigate('/kitchen', { replace: true });
+      } else if (data.merchant?.restaurantId) {
         navigate(`/merchant/${data.merchant.restaurantId}`);
       } else {
         navigate('/register');

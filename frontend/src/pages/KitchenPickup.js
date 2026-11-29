@@ -57,6 +57,15 @@ function KitchenPickup() {
     return () => clearInterval(interval);
   }, [load]);
 
+  // Keep the screen on while the orders screen is open (staff tablet / phone)
+  useEffect(() => {
+    let lock = null, off = false;
+    const get = async () => { try { if (!off && navigator.wakeLock && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch {} };
+    get();
+    document.addEventListener('visibilitychange', get);
+    return () => { off = true; document.removeEventListener('visibilitychange', get); try { lock && lock.release(); } catch {} };
+  }, []);
+
   const acknowledge = (orderId) => {
     setNewIds(prev => {
       if (!prev.has(orderId)) return prev;

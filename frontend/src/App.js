@@ -24,6 +24,8 @@ import OrderBoard from './pages/OrderBoard';
 import { Privacy, Support, DeleteAccount } from './pages/Legal';
 import { SignIn, AccountPage } from './pages/Account';
 import AppHome from './pages/AppHome';
+import Landing from './pages/Landing';
+import { getToken, getRestaurantId, clearSession } from './utils/auth';
 import { isNativeApp, getCustomerToken, isGuest, openInBrowser } from './utils/customer';
 
 // Mobile app bottom tabs
@@ -45,9 +47,38 @@ function TabBar({ onCart }) {
   );
 }
 
+// Restaurant mode inside the app: staff sign in once and run orders from here
+const MODE_KEY = 'appthru_mode';
+export const setRestaurantMode = (on) => { try { on ? localStorage.setItem(MODE_KEY, 'restaurant') : localStorage.removeItem(MODE_KEY); } catch {} };
+const inRestaurantMode = () => { try { return localStorage.getItem(MODE_KEY) === 'restaurant' && !!getToken(); } catch { return false; } };
+
+function MerchantTabBar() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const rid = getRestaurantId();
+  const tab = (to, label, icon, active) => (
+    <Link to={to} className={`tab ${active ? 'on' : ''}`}><span className="tab-ic">{icon}</span><span>{label}</span></Link>
+  );
+  if (!getToken() || !rid) return null;
+  return (
+    <nav className="app-tabbar merchant-tabbar">
+      {tab('/kitchen', 'Orders', '🔔', pathname.startsWith('/kitchen'))}
+      {tab(`/merchant/${rid}`, 'Dashboard', '▦', pathname.startsWith('/merchant'))}
+      {tab(`/admin/${rid}`, 'Settings', '⚙', pathname.startsWith('/admin') || pathname.startsWith('/setup'))}
+      <button type="button" className="tab" onClick={() => {
+        if (!window.confirm('Leave restaurant mode? You will stop hearing new orders on this device.')) return;
+        setRestaurantMode(false); clearSession(); navigate('/', { replace: true });
+      }}><span className="tab-ic">⇄</span><span>Exit</span></button>
+    </nav>
+  );
+}
+
 // In the mobile app: start at sign-in, and send restaurant/merchant pages
 // to the phone's browser instead of showing them inside the app.
-const MERCHANT_PATHS = /^\/(register|login|merchant|admin|kitchen|setup|kiosk|board)/;
+// Only sign-up and the big-screen pages open in the browser; running the
+// restaurant (orders, dashboard, settings) happens inside the app.
+const MERCHANT_PATHS = /^\/(register|kiosk|board)/;
+const RESTAURANT_APP_PATHS = /^\/(login|merchant|admin|kitchen|setup)/;
 const OPEN_PATHS = /^\/(signin|privacy|support|delete-account|pay\/|order\/|app$)/;
 function NativeGate() {
   const { pathname, search } = useLocation();
@@ -59,6 +90,12 @@ function NativeGate() {
       navigate('/', { replace: true });
       return;
     }
+    if (RESTAURANT_APP_PATHS.test(pathname)) {
+      if (pathname !== '/login' && !getToken()) navigate('/login', { replace: true });
+      return;
+    }
+    // Staff device: reopen straight into the orders screen
+    if (pathname === '/' && inRestaurantMode()) { navigate('/kitchen', { replace: true }); return; }
     if (!getCustomerToken() && !isGuest() && !OPEN_PATHS.test(pathname)) {
       navigate('/signin', { replace: true });
     }
@@ -77,7 +114,7 @@ function Shell() {
   const isAuth = pathname.startsWith('/signin');
 
   return (
-        <div className={`app ${native && !isAuth ? 'has-tabbar' : ''}`}>
+        <div className={`app ${native && !isAuth ? 'has-tabbar' : ''} ${!native && pathname === '/' ? 'is-landing' : ''}`}>
           <NativeGate />
           {isKiosk || isAuth || (native && /^\/(account|orders|checkout|restaurant\/[^/]+|order\/[^/]+)?$/.test(pathname)) ? null : isMerchantArea ? (
             <nav className="portal-nav">
@@ -88,7 +125,8 @@ function Shell() {
           )}
           <main className="main-content">
             <Routes>
-              <Route path="/" element={native ? <AppHome /> : <Home />} />
+              <Route path="/" element={native ? <AppHome /> : <Landing />} />
+              <Route path="/browse" element={<Home />} />
               <Route path="/signin" element={<SignIn />} />
               <Route path="/account" element={<AccountPage />} />
               <Route path="/restaurant/:id" element={<Restaurant />} />
@@ -114,6 +152,7 @@ function Shell() {
             </Routes>
           </main>
           {native && !isAuth && !isMerchantArea && !isKiosk && <TabBar onCart={() => setCartOpen(true)} />}
+          {native && isMerchantArea && <MerchantTabBar />}
           {!isMerchantArea && !isKiosk && !isAuth && (
             <CartSidebar isOpen={cartOpen} onClose={() => setCartOpen(false)} />
           )}
