@@ -15,6 +15,12 @@ function KitchenPickup() {
   const [menu, setMenu] = useState([]);
   const [newIds, setNewIds] = useState(() => new Set());
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const [restName, setRestName] = useState('');
+  useEffect(() => {
+    const rid = getRestaurantId();
+    if (!rid) return;
+    fetch(`/api/restaurants/${rid}`).then(r => (r.ok ? r.json() : null)).then(d => { if (d && d.name) setRestName(d.name); }).catch(() => {});
+  }, []);
   const knownIdsRef = useRef(null); // null until first successful load
   const soundOnRef = useRef(false);
   useEffect(() => { soundOnRef.current = soundOn; }, [soundOn]);
@@ -141,13 +147,11 @@ function KitchenPickup() {
 
   if (unauthorized) {
     return (
-      <div className="kitchen-page">
-        <div className="kitchen-header kitchen-header-simple">
-          <h1>Orders</h1>
-        </div>
-        <p>Sign in as the restaurant to see orders.</p>
-        <Link to="/login" className="btn-primary">Merchant login</Link>
-      </div>
+      <div className="rm"><div className="rm-empty">
+        <h2>Sign in to see orders</h2>
+        <p>Use your restaurant's App-Thru login.</p>
+        <Link to="/login" className="rm-btn" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>Restaurant sign in</Link>
+      </div></div>
     );
   }
 
@@ -155,20 +159,28 @@ function KitchenPickup() {
     return <div className="loading"><div className="spinner"></div></div>;
   }
 
+  const preparing = orders.filter(o => o.status !== 'ready');
+  const ready = orders.filter(o => o.status === 'ready');
+  const list = view === 'ready' ? ready : preparing;
+  const late = (o) => o.status === 'preparing' && minutesSince(o.created_at) > 45;
+
   return (
-    <div className="kitchen-page">
-      <div className="kitchen-header kitchen-header-simple">
-        <div className="kitchen-views">
-          <button className={view === 'orders' ? 'kview active' : 'kview'} onClick={() => setView('orders')}>Orders</button>
-          <button className={view === 'stock' ? 'kview active' : 'kview'} onClick={() => { setView('stock'); loadMenu(); }}>Sold out</button>
+    <div className="rm">
+      <header className="rm-head">
+        <div className="rm-title">
+          <h1>{restName || 'Orders'}</h1>
+          <span className="rm-live"><i /> Live · {orders.length} in queue</span>
         </div>
-        <button className="po-open-btn" onClick={() => setPhoneOpen(true)}>📞 + Phone order</button>
-        <button
-          className={`kitchen-sound-toggle ${soundOn ? 'on' : ''}`}
-          onClick={toggleSound}
-        >
-          {soundOn ? '🔔 Sound on' : '🔕 Tap to enable sound'}
+        <button type="button" className={`rm-sound ${soundOn ? 'on' : ''}`} onClick={toggleSound} aria-pressed={soundOn}>
+          <span className="rm-sound-knob" />
+          <span className="rm-sound-t">{soundOn ? 'Sound on' : 'Sound off'}</span>
         </button>
+      </header>
+
+      <div className="rm-seg" role="tablist">
+        <button type="button" role="tab" aria-selected={view === 'orders'} className={view === 'orders' ? 'on' : ''} onClick={() => setView('orders')}>Preparing<b>{preparing.length}</b></button>
+        <button type="button" role="tab" aria-selected={view === 'ready'} className={view === 'ready' ? 'on' : ''} onClick={() => setView('ready')}>Ready<b>{ready.length}</b></button>
+        <button type="button" role="tab" aria-selected={view === 'stock'} className={view === 'stock' ? 'on' : ''} onClick={() => { setView('stock'); loadMenu(); }}>Sold out</button>
       </div>
 
       {phoneOpen && (
@@ -176,97 +188,77 @@ function KitchenPickup() {
       )}
 
       {view === 'stock' && (
-        <div className="portal-menu">
-          <p className="portal-hint">Flip the toggle when something runs out — customers stop seeing it instantly.</p>
+        <div className="rm-stock">
+          <p className="rm-hint">Switch an item off when it runs out. Customers stop seeing it straight away.</p>
           {menu.map(item => (
-            <div key={item.id} className={`portal-menu-item ${item.available ? '' : 'sold-out'}`}>
-              <div className="pmi-info">
-                <strong>{item.name}</strong>
-                <span>{item.category}{item.available ? '' : ' · SOLD OUT'}</span>
-              </div>
-              <button className={`availability-toggle ${item.available ? 'on' : ''}`} onClick={() => toggleItem(item)}>
-                <span className="toggle-knob" />
-              </button>
+            <div key={item.id} className={`rm-stock-row ${item.available ? '' : 'off'}`}>
+              <div><strong>{item.name}</strong><span>{item.category}{item.available ? '' : ' · Sold out'}</span></div>
+              <button type="button" className={`rm-switch ${item.available ? 'on' : ''}`} onClick={() => toggleItem(item)} aria-label={item.available ? 'Mark sold out' : 'Mark available'}><i /></button>
             </div>
           ))}
         </div>
       )}
 
-      {view === 'orders' && (orders.length === 0 ? (
-        <div className="no-results">
-          <span className="no-results-icon">🧑‍🍳</span>
-          <h2>No pickup orders in the queue</h2>
-          <p>New walk-up pickup orders will appear here in real time.</p>
+      {view !== 'stock' && (list.length === 0 ? (
+        <div className="rm-empty">
+          <div className="rm-empty-ring"><i /></div>
+          <h2>{view === 'ready' ? 'Nothing waiting for pickup' : 'All caught up'}</h2>
+          <p>{view === 'ready' ? 'Orders you mark ready will wait here until they are picked up.' : `New orders show up here the moment they are placed${soundOn ? ', with a ring.' : '. Turn sound on to hear them.'}`}</p>
         </div>
       ) : (
-        <div className="kitchen-grid">
-          {orders.map(order => (
-            <div
-              key={order.id}
-              className={`kitchen-card status-${order.status} ${newIds.has(order.id) ? 'kitchen-card-new' : ''}`}
-              onClick={() => acknowledge(order.id)}
-            >
-              {newIds.has(order.id) && <div className="kitchen-new-badge">NEW ORDER — tap to stop ringing</div>}
-              <div className="kitchen-card-top">
-                <div className="kitchen-code">{order.pickup_code}{order.order_type === 'dinein' && <span className="dinein-badge">DINE-IN</span>}{order.source === 'phone' && <span className="phone-badge">📞 PHONE</span>}{order.pay_method === 'cash' && <span className="cash-badge">💵 CASH</span>}</div>
-                <span className={`status-badge status-${order.status}`}>
-                  {order.status}
-                </span>
-              </div>
-              <div className="kitchen-meta">
-                <strong>{order.customer_name || 'Guest'}</strong>
-                <span>📞 {order.customer_phone}</span>
-                <span className={`kitchen-time ${order.status === 'preparing' && minutesSince(order.created_at) > 45 ? 'kitchen-time-late' : ''}`}>
-                  {timeAgo(order.created_at)} · {formatTime(order.created_at)}
-                </span>
-              </div>
-              {order.note && <div className="order-note">📝 {order.note}</div>}
-              {isUnpaid(order) && (
-                <div className="unpaid-bar" onClick={e => e.stopPropagation()}>
-                  <span>{order.pay_method === 'cash' ? '💵' : '💳'} NOT PAID · ${Number(order.total).toFixed(2)} · collect {payWord(order)} at pickup</span>
-                  <button onClick={() => markPaid(order.id, order.pay_method === 'cash' ? 'cash' : 'tap')}>Mark paid</button>
+        <div className="rm-list">
+          {list.map(order => {
+            const isNew = newIds.has(order.id);
+            return (
+              <article key={order.id} className={`rm-card ${isNew ? 'new' : ''} ${order.status === 'ready' ? 'ready' : ''}`} onClick={() => acknowledge(order.id)}>
+                {isNew && <div className="rm-newbar">New order · tap to stop ringing</div>}
+                <div className="rm-card-top">
+                  <span className="rm-code">{order.pickup_code}</span>
+                  <span className={`rm-time ${late(order) ? 'late' : ''}`}>{timeAgo(order.created_at)}<small>{formatTime(order.created_at)}</small></span>
                 </div>
-              )}
-              {(order.source === 'phone' || order.pay_method === 'cash') && !isUnpaid(order) && <div className="paid-bar">✓ PAID{order.payment_status === 'paid_in_store' ? ` (${payWord(order)})` : ''}</div>}
-              <ul className="kitchen-items">
-                {order.items.map((item, i) => (
-                  <li key={i}>
-                    <span>{item.quantity}x {item.name}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="kitchen-actions">
-                {order.status === 'preparing' && minutesSince(order.created_at) <= 45 && (
-                  <button
-                    className="btn-primary"
-                    onClick={() => updateStatus(order.id, 'ready')}
-                  >
-                    🛎️ Mark Ready &amp; Notify
-                  </button>
+                <div className="rm-who">
+                  <strong>{order.customer_name || 'Guest'}</strong>
+                  {order.customer_phone && <a href={`tel:${order.customer_phone}`} onClick={e => e.stopPropagation()}>{order.customer_phone}</a>}
+                </div>
+                <div className="rm-chips">
+                  <span className="rm-chip">{order.order_type === 'dinein' ? 'Dine-in' : 'Pickup'}</span>
+                  {order.source === 'phone' && <span className="rm-chip">Phone order</span>}
+                  {isUnpaid(order)
+                    ? <span className="rm-chip warn">Not paid · {payWord(order) === 'CASH' ? 'cash' : 'tap'}</span>
+                    : <span className="rm-chip ok">Paid{order.payment_status === 'paid_in_store' ? ` · ${payWord(order) === 'CASH' ? 'cash' : 'tap'}` : ''}</span>}
+                </div>
+                <ul className="rm-items">
+                  {order.items.map((item, k) => (<li key={k}><b>{item.quantity}</b><span>{item.name}</span></li>))}
+                </ul>
+                {order.note && <div className="rm-note"><b>Note</b>{order.note}</div>}
+                {isUnpaid(order) && (
+                  <div className="rm-unpaid" onClick={e => e.stopPropagation()}>
+                    <span>Collect <strong>${Number(order.total).toFixed(2)}</strong> by {payWord(order) === 'CASH' ? 'cash' : 'tap'} at pickup</span>
+                    <button type="button" onClick={() => markPaid(order.id, order.pay_method === 'cash' ? 'cash' : 'tap')}>Mark paid</button>
+                  </div>
                 )}
-                {order.status === 'preparing' && minutesSince(order.created_at) > 45 && (
-                  <>
-                    <button className="btn-primary" onClick={(e) => { e.stopPropagation(); updateStatus(order.id, 'picked_up'); }}>
-                      ✓ Done — remove (no text)
-                    </button>
-                    <button className="btn-secondary" onClick={(e) => { e.stopPropagation(); updateStatus(order.id, 'ready'); }}>
-                      Text customer it's ready
-                    </button>
-                  </>
-                )}
-                {order.status === 'ready' && (
-                  <button
-                    className="btn-secondary"
-                    onClick={() => updateStatus(order.id, 'picked_up')}
-                  >
-                    ✅ Mark Picked Up
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
+                <div className="rm-actions" onClick={e => e.stopPropagation()}>
+                  <span className="rm-total">${Number(order.total).toFixed(2)}</span>
+                  {order.status === 'preparing' && !late(order) && (
+                    <button type="button" className="rm-btn" onClick={() => updateStatus(order.id, 'ready')}>Ready · text customer</button>
+                  )}
+                  {late(order) && (
+                    <>
+                      <button type="button" className="rm-btn ghost" onClick={() => updateStatus(order.id, 'ready')}>Text ready</button>
+                      <button type="button" className="rm-btn" onClick={() => updateStatus(order.id, 'picked_up')}>Done · remove</button>
+                    </>
+                  )}
+                  {order.status === 'ready' && (
+                    <button type="button" className="rm-btn green" onClick={() => updateStatus(order.id, 'picked_up')}>Picked up</button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
       ))}
+
+      <button type="button" className="rm-fab" onClick={() => setPhoneOpen(true)}>+ Phone order</button>
     </div>
   );
 }

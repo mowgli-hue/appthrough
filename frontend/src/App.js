@@ -60,15 +60,19 @@ function MerchantTabBar() {
     <Link to={to} className={`tab ${active ? 'on' : ''}`}><span className="tab-ic">{icon}</span><span>{label}</span></Link>
   );
   if (!getToken() || !rid) return null;
+  const Ic = ({ d }) => (<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>);
+  const mtab = (to, label, d, active) => (
+    <Link to={to} className={`tab ${active ? 'on' : ''}`}><span className="tab-ic"><Ic d={d} /></span><span>{label}</span></Link>
+  );
   return (
     <nav className="app-tabbar merchant-tabbar">
-      {tab('/kitchen', 'Orders', '🔔', pathname.startsWith('/kitchen'))}
-      {tab(`/merchant/${rid}`, 'Dashboard', '▦', pathname.startsWith('/merchant'))}
-      {tab(`/admin/${rid}`, 'Settings', '⚙', pathname.startsWith('/admin') || pathname.startsWith('/setup'))}
+      {mtab('/kitchen', 'Orders', 'M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0', pathname.startsWith('/kitchen'))}
+      {mtab(`/merchant/${rid}`, 'Dashboard', 'M4 20V10M10 20V4M16 20v-7M22 20H2', pathname.startsWith('/merchant'))}
+      {mtab(`/admin/${rid}`, 'Settings', 'M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4M14 4v4M6 10v4M12 16v4', pathname.startsWith('/admin') || pathname.startsWith('/setup'))}
       <button type="button" className="tab" onClick={() => {
         if (!window.confirm('Leave restaurant mode? You will stop hearing new orders on this device.')) return;
         setRestaurantMode(false); clearSession(); navigate('/', { replace: true });
-      }}><span className="tab-ic">⇄</span><span>Exit</span></button>
+      }}><span className="tab-ic"><Ic d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l4-4-4-4M14 12H4" /></span><span>Exit</span></button>
     </nav>
   );
 }
@@ -116,9 +120,9 @@ function Shell() {
   return (
         <div className={`app ${native && !isAuth ? 'has-tabbar' : ''} ${!native && pathname === '/' ? 'is-landing' : ''}`}>
           <NativeGate />
-          {isKiosk || isAuth || (!native && pathname === '/') || (native && /^\/(account|orders|checkout|restaurant\/[^/]+|order\/[^/]+)?$/.test(pathname)) ? null : isMerchantArea ? (
+          {isKiosk || isAuth || (!native && pathname === '/') || (native && /^\/(account|orders|checkout|restaurant\/[^/]+|order\/[^/]+)?$/.test(pathname)) ? null : (isMerchantArea && (native || pathname.startsWith('/kitchen'))) ? null : isMerchantArea ? (
             <nav className="portal-nav">
-              <Link to="/" className="portal-brand">🛵 App-Thru <span>Merchant</span></Link>
+              <Link to="/" className="portal-brand">App-Thru <span>for restaurants</span></Link>
             </nav>
           ) : (
             <Navbar onCartClick={() => setCartOpen(true)} />
