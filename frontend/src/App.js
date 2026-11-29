@@ -116,7 +116,7 @@ function Shell() {
   return (
         <div className={`app ${native && !isAuth ? 'has-tabbar' : ''} ${!native && pathname === '/' ? 'is-landing' : ''}`}>
           <NativeGate />
-          {isKiosk || isAuth || (native && /^\/(account|orders|checkout|restaurant\/[^/]+|order\/[^/]+)?$/.test(pathname)) ? null : isMerchantArea ? (
+          {isKiosk || isAuth || (!native && pathname === '/') || (native && /^\/(account|orders|checkout|restaurant\/[^/]+|order\/[^/]+)?$/.test(pathname)) ? null : isMerchantArea ? (
             <nav className="portal-nav">
               <Link to="/" className="portal-brand">🛵 App-Thru <span>Merchant</span></Link>
             </nav>
