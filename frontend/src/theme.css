@@ -547,3 +547,20 @@
   .lx-scrollhint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .lx-codes div, .lx-qr b, .lx-new, .lx-scrollhint::after { animation: none; } .lx-device { transition: none; } }
+
+/* Hero: rotating food clips */
+.lx-reel { position: absolute; inset: 0; }
+.lx-clip { position: absolute; inset: 0; background: #121212 center/cover no-repeat; opacity: 0; transition: opacity 1.2s ease; }
+.lx-clip.on { opacity: 1; }
+.lx-clip video { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.04); }
+.lx-hero::after { background: linear-gradient(to top, rgba(18,18,18,.94) 8%, rgba(18,18,18,.45) 48%, rgba(18,18,18,.55)); pointer-events: none; z-index: 1; }
+.lx-reel-nav { position: absolute; z-index: 3; right: clamp(18px, 5vw, 72px); bottom: clamp(56px, 10vh, 110px); display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+.lx-reel-nav button { border: 0; background: transparent; color: rgba(255,255,255,.5); font: inherit; font-size: .7rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 0; }
+.lx-reel-nav button.on { color: #fff; }
+.lx-reel-nav i { display: block; width: 44px; height: 1px; background: rgba(255,255,255,.3); position: relative; overflow: hidden; }
+.lx-reel-nav button.on i::after { content: ""; position: absolute; inset: 0; background: var(--acc); transform-origin: left; animation: lx-fill linear forwards; animation-duration: inherit; }
+@keyframes lx-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.lx-scrollhint { display: none; }
+@media (max-width: 820px) { .lx-reel-nav { display: none; } }
+
+html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !important; }

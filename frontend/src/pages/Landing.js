@@ -12,6 +12,60 @@ const CHAPTERS = [
   { k: 'code', t: ['Walk up.', 'Show your code.'], p: 'One short code. Hand over, done. That is the whole line.' },
 ];
 
+// Rotating food clips behind the headline (free stock footage from Pexels).
+// To use your own: put .mp4 files in frontend/public/hero/ and change `v` to '/hero/yourclip.mp4'.
+const PX = 'https://videos.pexels.com/video-files';
+const PI = 'https://images.pexels.com/videos';
+const CLIPS = [
+  { label: 'Chai', v: `${PX}/3408135/3408135-hd_1320_720_24fps.mp4`, poster: `${PI}/3408135/free-video-3408135.jpg?auto=compress&w=1280` },
+  { label: 'Samosas', v: `${PX}/35821202/15188472_1280_720_50fps.mp4`, poster: `${PI}/35821202/food-hot-oil-and-food-oily-food-making-35821202.jpeg?auto=compress&w=1280` },
+  { label: 'Burgers', v: `${PX}/34556296/14641981_1280_720_24fps.mp4`, poster: `${PI}/34556296/pexels-photo-34556296.jpeg?auto=compress&w=1280` },
+  { label: 'Coffee', v: `${PX}/6769791/6769791-hd_1280_720_24fps.mp4`, poster: `${PI}/6769791/pexels-photo-6769791.jpeg?auto=compress&w=1280` },
+  { label: 'Biryani', v: `${PX}/34803551/14756637_1558_720_30fps.mp4`, poster: `${PI}/34803551/pexels-photo-34803551.jpeg?auto=compress&w=1280` },
+  { label: 'Pizza', v: `${PX}/10802656/10802656-hd_1280_720_24fps.mp4`, poster: `${PI}/10802656/baking-cooking-healthy-cooking-home-cooking-10802656.jpeg?auto=compress&w=1280` },
+];
+const CLIP_MS = 6000;
+
+function HeroReel() {
+  const [a, setA] = useState(0);
+  const refs = useRef([]);
+  const still = typeof window !== 'undefined' && (
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+    (navigator.connection && navigator.connection.saveData));
+  useEffect(() => {
+    if (still) return undefined;
+    const t = setInterval(() => setA(x => (x + 1) % CLIPS.length), CLIP_MS);
+    return () => clearInterval(t);
+  }, [still]);
+  useEffect(() => {
+    refs.current.forEach((v, i) => {
+      if (!v) return;
+      if (i === a) { try { v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); } catch {} }
+      else if (i !== (a + 1) % CLIPS.length) { try { v.pause(); } catch {} }
+    });
+  }, [a]);
+  const next = (a + 1) % CLIPS.length;
+  return (
+    <div className="lx-reel" aria-hidden="true">
+      {CLIPS.map((c, i) => {
+        const load = !still && (i === a || i === next);
+        return (
+          <div key={c.label} className={`lx-clip ${i === a ? 'on' : ''}`} style={{ backgroundImage: `url(${c.poster})` }}>
+            {load && <video ref={el => { refs.current[i] = el; }} src={c.v} poster={c.poster} muted loop playsInline preload="auto" autoPlay={i === a} />}
+          </div>
+        );
+      })}
+      <div className="lx-reel-nav">
+        {CLIPS.map((c, i) => (
+          <button type="button" key={c.label} className={i === a ? 'on' : ''} onClick={() => setA(i)} tabIndex={-1}>
+            <span>{c.label}</span><i style={i === a && !still ? { animationDuration: `${CLIP_MS}ms` } : undefined} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function useStory(ref, n) {
   const [s, set] = useState({ i: 0, f: 0, all: 0 });
   useEffect(() => {
@@ -85,6 +139,11 @@ export default function Landing() {
   useEffect(() => {
     fetch('/api/restaurants').then(r => (r.ok ? r.json() : [])).then(setRestaurants).catch(() => {});
   }, []);
+  // The pinned scroll story needs the page itself (not <body>) to be the scroller
+  useEffect(() => {
+    document.documentElement.classList.add('lx-on');
+    return () => document.documentElement.classList.remove('lx-on');
+  }, []);
   const go = (id) => { setMenu(false); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
 
   const ch = CHAPTERS[i];
@@ -114,11 +173,7 @@ export default function Landing() {
       </header>
 
       <section className="lx-hero" id="top">
-        <div className="lx-codes" aria-hidden="true">
-          <div>L-42 · S-17 · N-30 · A-86 · K-36 · P-54 · R-42 · V-85 · L-42 · S-17 · N-30 · A-86 ·</div>
-          <div>G-49 · D-29 · U-22 · H-58 · M-48 · I-16 · K-32 · N-79 · G-49 · D-29 · U-22 · H-58 ·</div>
-          <div>P-26 · S-79 · N-12 · L-73 · S-54 · A-13 · V-37 · N-59 · P-26 · S-79 · N-12 · L-73 ·</div>
-        </div>
+        <HeroReel />
         <div className="lx-hero-in">
           <h1>Order ahead.<br /><span>Skip the line.</span></h1>
           <p>Local restaurants and cafés, ready when you are. Order on your phone, get a text, walk up and go.</p>
