@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { rememberOrder } from '../utils/myOrders';
 import { useParams, Link } from 'react-router-dom';
+import GetAppCard from '../components/GetApp';
 
 const PICKUP_STEPS = [
   { key: 'preparing', label: 'Preparing your order', icon: '👨‍🍳' },
@@ -234,6 +235,7 @@ function OrderConfirmation() {
           {order.restaurant_phone && (
             <a className="v2-btn ghost block" href={`tel:${order.restaurant_phone}`}>📞 Call {order.restaurant_name}</a>
           )}
+          <GetAppCard title="Next time, order in one tap" sub="Get the App-Thru app — your orders and card are saved." />
           <Link to="/" className="v2-btn block">Order something else</Link>
           {st === 'preparing' && !cancelMsg && (
             <button className="v2-cancel" onClick={cancelOrder} disabled={cancelling}>
