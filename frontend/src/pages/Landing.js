@@ -25,6 +25,27 @@ const CLIPS = [
   { label: 'Pizza', v: `${PX}/10802656/10802656-hd_1280_720_24fps.mp4`, poster: `${PI}/10802656/baking-cooking-healthy-cooking-home-cooking-10802656.jpeg?auto=compress&w=1280` },
 ];
 const CLIP_MS = 6000;
+// Which clip plays behind each step of the story (index into CLIPS)
+const STORY_CLIPS = [3, 0, 1, 2, 4];
+
+function StoryReel({ i, active }) {
+  const still = typeof window !== 'undefined' && (
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+    (navigator.connection && navigator.connection.saveData));
+  return (
+    <div className="lx-sreel" aria-hidden="true">
+      {STORY_CLIPS.map((ci, k) => {
+        const c = CLIPS[ci];
+        const load = active && !still && (k === i || k === i + 1);
+        return (
+          <div key={c.label} className={`lx-clip ${k === i ? 'on' : ''}`} style={{ backgroundImage: `url(${c.poster})` }}>
+            {load && <video src={c.v} poster={c.poster} muted loop playsInline autoPlay preload="auto" />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 function HeroReel() {
   const [a, setA] = useState(0);
@@ -144,6 +165,15 @@ export default function Landing() {
     document.documentElement.classList.add('lx-on');
     return () => document.documentElement.classList.remove('lx-on');
   }, []);
+  // Tap-through: one tap moves the story to the next step (or a chosen one)
+  const toStep = (j) => {
+    const el = storyRef.current; if (!el) return;
+    if (j >= CHAPTERS.length) { const nx = document.getElementById('places'); if (nx) nx.scrollIntoView({ behavior: 'smooth' }); return; }
+    const total = el.offsetHeight - window.innerHeight;
+    const top = el.getBoundingClientRect().top + window.scrollY + ((Math.max(0, j) + 0.5) / CHAPTERS.length) * total;
+    window.scrollTo({ top, behavior: 'smooth' });
+  };
+  const storyActive = all > 0 || i > 0;
   const go = (id) => { setMenu(false); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth' }); };
 
   const ch = CHAPTERS[i];
@@ -186,7 +216,9 @@ export default function Landing() {
       </section>
 
       <section className="lx-story" id="story" ref={storyRef} style={{ height: `${CHAPTERS.length * 100}vh` }}>
-        <div className="lx-pin">
+        <div className="lx-pin" onClick={() => toStep(i + 1)} role="button" tabIndex={0} aria-label="Next step"
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); toStep(i + 1); } if (e.key === 'ArrowLeft') toStep(i - 1); }}>
+          <StoryReel i={i} active={storyActive} />
           <div className="lx-copy" style={{ opacity: fade, transform: `translateY(${(1 - fade) * 18}px)` }} key={ch.k}>
             <span className="lx-count">0{i + 1} / 0{CHAPTERS.length}</span>
             <h2>{ch.t[0]}<br />{ch.t[1]}</h2>
@@ -198,7 +230,14 @@ export default function Landing() {
               <div className="lx-screen" style={{ opacity: Math.max(0.15, fade) }}><Screen k={ch.k} /></div>
             </div>
           </div>
-          <div className="lx-progress"><i style={{ width: `${all * 100}%` }} /></div>
+          <div className="lx-steps" onClick={(e) => e.stopPropagation()}>
+            {CHAPTERS.map((c, j) => (
+              <button type="button" key={c.k} className={j === i ? 'on' : j < i ? 'done' : ''} onClick={() => toStep(j)} aria-label={`Step ${j + 1}`}>
+                <i style={j === i ? { width: `${f * 100}%` } : undefined} />
+              </button>
+            ))}
+          </div>
+          <span className="lx-tap"><em />{i < CHAPTERS.length - 1 ? 'Tap to continue' : 'Tap to order'}</span>
         </div>
       </section>
 

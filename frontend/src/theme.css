@@ -639,3 +639,27 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .merchant-tabbar .tab { color: #a39c91; font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-weight: 700; cursor: pointer; }
 .merchant-tabbar .tab.on { color: #141414; }
 .merchant-tabbar .tab-ic { height: 24px; display: grid; place-items: center; }
+
+/* Story: tap-through steps with food video behind */
+.lx-story { background: #121212; }
+.lx-pin { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; outline: none; }
+.lx-sreel { position: absolute; inset: 0; z-index: 0; }
+.lx-sreel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(18,18,18,.9) 0%, rgba(18,18,18,.62) 45%, rgba(18,18,18,.5) 100%); }
+.lx-pin > .lx-copy, .lx-pin > .lx-stage { position: relative; z-index: 1; }
+.lx-copy h2 { color: #fff; }
+.lx-copy p { color: rgba(255,255,255,.8); }
+.lx-glow { background: radial-gradient(circle, rgba(242,107,29,.34), rgba(242,107,29,0) 62%); }
+.lx-steps { position: absolute; z-index: 2; left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 8px; cursor: default; }
+.lx-steps button { width: clamp(38px, 7vw, 72px); height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; position: relative; }
+.lx-steps button::before, .lx-steps button i { content: ""; position: absolute; left: 0; top: 12px; height: 3px; border-radius: 3px; }
+.lx-steps button::before { right: 0; background: rgba(255,255,255,.28); }
+.lx-steps button i { background: var(--acc); width: 0; }
+.lx-steps button.done i { width: 100%; }
+.lx-tap { position: absolute; z-index: 2; right: clamp(18px, 5vw, 72px); bottom: 34px; display: inline-flex; align-items: center; gap: 10px; height: 28px; color: #fff; font-size: .74rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; pointer-events: none; }
+.lx-tap em { width: 12px; height: 12px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 0 rgba(242,107,29,.6); animation: lx-tap 1.6s infinite; }
+@keyframes lx-tap { 70% { box-shadow: 0 0 0 14px rgba(242,107,29,0); } 100% { box-shadow: 0 0 0 0 rgba(242,107,29,0); } }
+@media (max-width: 860px) {
+  .lx-sreel::after { background: linear-gradient(180deg, rgba(18,18,18,.9) 0%, rgba(18,18,18,.6) 55%, rgba(18,18,18,.8) 100%); }
+  .lx-steps { bottom: 46px; }
+  .lx-tap { right: auto; left: 50%; transform: translateX(-50%); bottom: 16px; white-space: nowrap; }
+}
