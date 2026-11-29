@@ -19,8 +19,8 @@ export default function Landing() {
             <p className="lp-lead">Order from local restaurants and cafés on your phone. We text you the moment it's ready, so you walk up, show your code and go.</p>
             <div className="lp-cta">
               <a className="lp-btn" href="#places">Order now</a>
-              <a className="lp-btn ghost" href={IOS_URL} target="_blank" rel="noopener noreferrer"> App Store</a>
-              <a className="lp-btn ghost" href={ANDROID_URL} target="_blank" rel="noopener noreferrer">▶ Google Play</a>
+              <a className="lp-btn ghost" href={IOS_URL} target="_blank" rel="noopener noreferrer">App Store</a>
+              <a className="lp-btn ghost" href={ANDROID_URL} target="_blank" rel="noopener noreferrer">Google Play</a>
             </div>
             <p className="lp-fine">No app needed to order. Scan the code at the counter or order right here.</p>
           </div>
@@ -28,9 +28,9 @@ export default function Landing() {
             <div className="lp-ticket">
               <span className="lp-ticket-l">Pickup code</span>
               <span className="lp-ticket-c">L<i>-</i>42</span>
-              <span className="lp-ticket-s">● Ready — walk up and show this</span>
+              <span className="lp-ticket-s">Ready. Walk up and show this</span>
             </div>
-            <div className="lp-sms">🛎️ App-Thru: Your order is READY! Walk up and show code L-42.</div>
+            <div className="lp-sms">App-Thru: Your order is READY! Walk up and show code L-42.</div>
           </div>
         </div>
       </section>
@@ -57,7 +57,7 @@ export default function Landing() {
                 <div className="lp-place-info">
                   <strong>{r.name}</strong>
                   <span>{[r.cuisine, r.address].filter(Boolean).join(' · ')}</span>
-                  <em>● Taking orders · {r.delivery_time || '15–25 min'}</em>
+                  <em>Taking orders · {r.delivery_time || '15–25 min'}</em>
                 </div>
               </Link>
             ))}
@@ -97,8 +97,8 @@ export default function Landing() {
             <p className="lp-sub">Reorder in one tap, save your card, and see every order in one place.</p>
           </div>
           <div className="lp-cta">
-            <a className="lp-btn" href={IOS_URL} target="_blank" rel="noopener noreferrer"> App Store</a>
-            <a className="lp-btn" href={ANDROID_URL} target="_blank" rel="noopener noreferrer">▶ Google Play</a>
+            <a className="lp-btn" href={IOS_URL} target="_blank" rel="noopener noreferrer">App Store</a>
+            <a className="lp-btn" href={ANDROID_URL} target="_blank" rel="noopener noreferrer">Google Play</a>
           </div>
         </div>
       </section>
