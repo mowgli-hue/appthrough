@@ -32,7 +32,8 @@ async function tts(text) {
 async function stt(audioBuffer, mimeType = 'audio/webm') {
   const form = new FormData();
   form.append('model_id', 'scribe_v1');
-  form.append('file', new Blob([audioBuffer], { type: mimeType }), 'utterance.webm');
+  const ext = /mp4|m4a|aac/.test(mimeType) ? 'm4a' : /ogg/.test(mimeType) ? 'ogg' : /wav/.test(mimeType) ? 'wav' : 'webm';
+  form.append('file', new Blob([audioBuffer], { type: mimeType.split(';')[0] }), `utterance.${ext}`);
   const res = await fetch(`${API}/speech-to-text`, {
     method: 'POST',
     headers: { 'xi-api-key': KEY },

@@ -393,6 +393,7 @@ app.post('/api/sayit', sayItLimiter, async (req, res) => {
       restaurantId: r.id, restaurantName: r.name, text: String(text || '').slice(0, 500),
       cart: Array.isArray(cart) ? cart.slice(0, 30).map(c => ({ name: String(c.name || '').slice(0, 80), quantity: parseInt(c.quantity, 10) || 1 })) : [],
       customerId: auth.optionalCustomerId(req),
+      alts: Array.isArray(req.body.alts) ? req.body.alts.slice(0, 4).map(a => String(a).slice(0, 300)) : [],
     });
     res.json(out);
   } catch (e) {

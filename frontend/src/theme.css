@@ -402,3 +402,6 @@
 .getapp-text span { color: #6b655d; font-size: .88rem; }
 .getapp-btns { display: flex; gap: 8px; }
 .getapp-btn { height: 44px; padding: 0 18px; white-space: nowrap; }
+
+.sayit-done { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #ecfdf3; border: 1.5px solid #067647; color: #05603a; border-radius: 14px; padding: 10px 14px; font-weight: 700; font-size: .92rem; animation: sayit-in .18s ease-out; }
+.sayit-done button { border: 0; background: transparent; color: #05603a; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; white-space: nowrap; }
