@@ -435,6 +435,40 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     return res.status(404).json({ error: 'This restaurant is not taking orders' });
   }
 
+  // Prices and names always come from the menu, never from the request: a
+  // changed price, a sold-out item or a tampered amount is caught here.
+  {
+    const clean = [];
+    for (const it of items) {
+      if (!it || it.reward) continue; // a free reward line is only ever added by the server (below)
+      const rawId = String(it.id || '');
+      const sep = rawId.indexOf('::');
+      const miId = sep >= 0 ? rawId.slice(0, sep) : rawId;
+      const optName = sep >= 0 ? rawId.slice(sep + 2) : null;
+      const label = String(it.name || 'An item').slice(0, 80);
+      const mi = db.prepare('SELECT * FROM menu_items WHERE id = ? AND restaurant_id = ?').get(miId, restaurant.id);
+      if (!mi) return res.status(409).json({ error: `${label} is no longer on the menu. Remove it from your order and try again.` });
+      if (mi.available === 0) return res.status(409).json({ error: `${mi.name} is sold out right now. Remove it from your order to continue.` });
+      let price = Number(mi.price), name = mi.name;
+      if (optName) {
+        let opts = [];
+        try { opts = JSON.parse(mi.options || '[]'); } catch {}
+        const opt = Array.isArray(opts) ? opts.find(o => o && o.name === optName) : null;
+        if (!opt) return res.status(409).json({ error: `${label} is no longer offered in that size. Remove it and add it again.` });
+        price = Number(opt.price); name = `${mi.name} (${opt.name})`;
+      }
+      if (!(price >= 0)) return res.status(409).json({ error: `${label} cannot be ordered right now.` });
+      if (Math.abs(price - Number(it.price)) > 0.005) {
+        return res.status(409).json({ error: `The price of ${name} has changed to $${price.toFixed(2)}. Remove it from your order and add it again to continue.` });
+      }
+      const quantity = Math.min(50, Math.max(1, parseInt(it.quantity, 10) || 1));
+      clean.push({ id: rawId, name, price, quantity });
+    }
+    if (!clean.length) return res.status(400).json({ error: 'Your order is empty' });
+    items.length = 0;
+    items.push(...clean);
+  }
+
   // Reward claim: the free item is added here as a $0 line, so the amount the
   // customer pays is exactly their cart (payment flow is untouched)
   let claim = null;

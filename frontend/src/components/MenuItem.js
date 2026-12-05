@@ -120,6 +120,18 @@ function MenuItem({ item, restaurant }) {
               ))}
             </div>
 
+            {options.some(o => optionQty(o) > 0) && (
+              <div className="sheet-incart">
+                <span className="sheet-incart-h">In your order</span>
+                {options.filter(o => optionQty(o) > 0).map(o => (
+                  <div key={o.name} className="sheet-incart-row">
+                    <span>{optionQty(o)} × {o.name}</span>
+                    <button type="button" onClick={() => removeItem(variantId(o))}>{optionQty(o) > 1 ? 'Remove one' : 'Remove'}</button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="sheet-footer">
               <div className="sheet-stepper">
                 <button className="stepper-btn" onClick={() => setQty(q => Math.max(1, q - 1))} aria-label="Less">−</button>

@@ -688,3 +688,9 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .v2-stepper button:active { background: #f3eee7; }
 .v2-stepper button:disabled { opacity: .4; }
 .v2-stepper b { min-width: 20px; text-align: center; font-size: .92rem; }
+
+/* Size picker: remove sizes already in the order */
+.sheet-incart { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: #faf7f2; border: 1px solid #ede7de; display: flex; flex-direction: column; gap: 6px; }
+.sheet-incart-h { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #8a847c; }
+.sheet-incart-row { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: .92rem; }
+.sheet-incart-row button { border: 1.5px solid #e2dbd0; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 700; font-size: .8rem; color: #b42318; cursor: pointer; }
