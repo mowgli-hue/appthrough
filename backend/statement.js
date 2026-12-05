@@ -64,7 +64,7 @@ async function buildStatement(restaurant, ym) {
 
   const orders = db.prepare(`
     SELECT o.id, o.created_at, o.pickup_code, o.customer_name, o.status, o.payment_status, o.pay_method, o.source,
-           o.subtotal, o.tax, o.service_fee, o.total, o.items, o.reward_value,
+           o.subtotal, o.tax, o.service_fee, o.total, o.items, o.reward_value, o.platform_fee,
            p.stripe_fee_cents, p.refunded_cents, p.status AS pstatus
     FROM orders o LEFT JOIN payments p ON p.id = o.payment_id
     WHERE o.restaurant_id = ? AND o.created_at >= ? AND o.created_at < ?
@@ -74,8 +74,8 @@ async function buildStatement(restaurant, ym) {
 
   const feePayer = restaurant.processing_fee_payer === 'restaurant' ? 'restaurant' : 'appthru';
   const S = {
-    online: { count: 0, food: 0, gst: 0, appthru_fee: 0, total: 0, stripe_fee: 0, stripe_fee_known: 0 },
-    instore: { count: 0, food: 0, gst: 0, appthru_fee: 0, total: 0, cash: 0, tap: 0 },
+    online: { count: 0, food: 0, gst: 0, appthru_fee: 0, platform_fee: 0, total: 0, stripe_fee: 0, stripe_fee_known: 0 },
+    instore: { count: 0, food: 0, gst: 0, appthru_fee: 0, platform_fee: 0, total: 0, cash: 0, tap: 0 },
     unpaid: { count: 0, total: 0 },
     cancelled: { count: 0, total: 0, refunded: 0, stripe_fee: 0 },
   };
@@ -83,7 +83,7 @@ async function buildStatement(restaurant, ym) {
   const R = { count: 0, value: 0 };
   for (const o of orders) {
     if (o.status !== 'cancelled' && Number(o.reward_value) > 0) { R.count++; R.value += c(o.reward_value); }
-    const food = c(o.subtotal), gst = c(o.tax), fee = c(o.service_fee), total = c(o.total);
+    const food = c(o.subtotal), gst = c(o.tax), fee = c(o.service_fee), pfee = c(o.platform_fee), total = c(o.total);
     let bucket;
     if (o.status === 'cancelled') {
       bucket = 'cancelled';
@@ -92,11 +92,11 @@ async function buildStatement(restaurant, ym) {
       S.cancelled.stripe_fee += o.stripe_fee_cents || 0;
     } else if (o.payment_status === 'paid') {
       bucket = 'online';
-      S.online.count++; S.online.food += food; S.online.gst += gst; S.online.appthru_fee += fee; S.online.total += total;
+      S.online.count++; S.online.food += food; S.online.gst += gst; S.online.appthru_fee += fee; S.online.platform_fee += pfee; S.online.total += total;
       if (o.stripe_fee_cents != null) { S.online.stripe_fee += o.stripe_fee_cents; S.online.stripe_fee_known++; }
     } else if (o.payment_status === 'paid_in_store') {
       bucket = 'instore';
-      S.instore.count++; S.instore.food += food; S.instore.gst += gst; S.instore.appthru_fee += fee; S.instore.total += total;
+      S.instore.count++; S.instore.food += food; S.instore.gst += gst; S.instore.appthru_fee += fee; S.instore.platform_fee += pfee; S.instore.total += total;
       if (o.pay_method === 'cash') S.instore.cash += total; else S.instore.tap += total;
     } else {
       bucket = 'unpaid';
@@ -107,17 +107,18 @@ async function buildStatement(restaurant, ym) {
     lines.push({
       date: o.created_at, code: o.pickup_code, customer: o.customer_name, bucket,
       status: o.status, payment_status: o.payment_status, pay_method: o.pay_method || (o.payment_status === 'paid' ? 'card' : ''),
-      source: o.source || 'app', food: d(food), gst: d(gst), appthru_fee: d(fee), total: d(total),
+      source: o.source || 'app', food: d(food), gst: d(gst), appthru_fee: d(fee), platform_fee: bucket === 'online' || bucket === 'instore' ? d(pfee) : 0, total: d(total),
       stripe_fee: o.stripe_fee_cents != null ? d(o.stripe_fee_cents) : null, items,
     });
   }
 
   // Settlement
   const stripeTotal = S.online.stripe_fee + S.cancelled.stripe_fee; // Stripe keeps fees on refunds
-  const owedToRestaurant = S.online.food + S.online.gst - (feePayer === 'restaurant' ? stripeTotal : 0);
-  const owedToAppThru = S.instore.appthru_fee;
+  // App-Thru fees the restaurant pays come off its payout (online) or are owed (in-store)
+  const owedToRestaurant = S.online.food + S.online.gst - (feePayer === 'restaurant' ? stripeTotal : 0) - S.online.platform_fee;
+  const owedToAppThru = S.instore.appthru_fee + S.instore.platform_fee;
   const net = owedToRestaurant - owedToAppThru; // >0: App-Thru pays restaurant; <0: restaurant pays App-Thru
-  const appthruRevenue = S.online.appthru_fee + S.instore.appthru_fee;
+  const appthruRevenue = S.online.appthru_fee + S.instore.appthru_fee + S.online.platform_fee + S.instore.platform_fee;
   const appthruCost = feePayer === 'appthru' ? stripeTotal : 0;
 
   return {
@@ -125,8 +126,8 @@ async function buildStatement(restaurant, ym) {
     month, period: { start, end },
     processing_fee_payer: feePayer,
     fees_pending: fees.missing,
-    online: { ...S.online, food: d(S.online.food), gst: d(S.online.gst), appthru_fee: d(S.online.appthru_fee), total: d(S.online.total), stripe_fee: d(S.online.stripe_fee) },
-    instore: { ...S.instore, food: d(S.instore.food), gst: d(S.instore.gst), appthru_fee: d(S.instore.appthru_fee), total: d(S.instore.total), cash: d(S.instore.cash), tap: d(S.instore.tap) },
+    online: { ...S.online, food: d(S.online.food), gst: d(S.online.gst), appthru_fee: d(S.online.appthru_fee), platform_fee: d(S.online.platform_fee), total: d(S.online.total), stripe_fee: d(S.online.stripe_fee) },
+    instore: { ...S.instore, food: d(S.instore.food), gst: d(S.instore.gst), appthru_fee: d(S.instore.appthru_fee), platform_fee: d(S.instore.platform_fee), total: d(S.instore.total), cash: d(S.instore.cash), tap: d(S.instore.tap) },
     unpaid: { count: S.unpaid.count, total: d(S.unpaid.total) },
     cancelled: { count: S.cancelled.count, total: d(S.cancelled.total), refunded: d(S.cancelled.refunded), stripe_fee: d(S.cancelled.stripe_fee) },
     settlement: {
@@ -154,15 +155,16 @@ function statementCsv(st) {
   out.push(['Cancelled / refunded (excluded)', st.cancelled.count, '', '', '', st.cancelled.total, st.cancelled.stripe_fee].map(esc).join(','));
   out.push(['Unpaid (not settled yet)', st.unpaid.count, '', '', '', st.unpaid.total, ''].map(esc).join(','));
   out.push('');
-  out.push(['Owed to restaurant (online food + GST' + (st.processing_fee_payer === 'restaurant' ? ' - Stripe fees' : '') + ')', st.settlement.owed_to_restaurant].map(esc).join(','));
+  out.push(['App-Thru fees charged to restaurant (online orders, deducted from payout)', st.online.platform_fee].map(esc).join(','));
+  out.push(['Owed to restaurant (online food + GST - App-Thru fees' + (st.processing_fee_payer === 'restaurant' ? ' - Stripe fees' : '') + ')', st.settlement.owed_to_restaurant].map(esc).join(','));
   out.push(['Owed to App-Thru (fees on in-store orders)', st.settlement.owed_to_appthru].map(esc).join(','));
   out.push(['NET ' + (st.settlement.direction === 'appthru_pays_restaurant' ? 'App-Thru pays restaurant' : 'Restaurant pays App-Thru'), Math.abs(st.settlement.net)].map(esc).join(','));
   out.push(['Stripe fees total (paid by ' + st.settlement.stripe_fees_paid_by + ')', st.settlement.stripe_fees_total].map(esc).join(','));
   out.push(['Rewards given (free items, funded by restaurant, already excluded from food totals)', st.rewards.count, '', '', '', st.rewards.menu_value].map(esc).join(','));
   out.push('');
-  out.push(['date_utc', 'code', 'customer', 'bucket', 'status', 'payment_status', 'pay_method', 'source', 'food', 'gst', 'appthru_fee', 'total', 'stripe_fee', 'items'].map(esc).join(','));
+  out.push(['date_utc', 'code', 'customer', 'bucket', 'status', 'payment_status', 'pay_method', 'source', 'food', 'gst', 'appthru_fee_customer', 'appthru_fee_restaurant', 'total', 'stripe_fee', 'items'].map(esc).join(','));
   for (const o of st.orders) {
-    out.push([o.date, o.code, o.customer, o.bucket, o.status, o.payment_status, o.pay_method, o.source, o.food, o.gst, o.appthru_fee, o.total, o.stripe_fee ?? '', o.items].map(esc).join(','));
+    out.push([o.date, o.code, o.customer, o.bucket, o.status, o.payment_status, o.pay_method, o.source, o.food, o.gst, o.appthru_fee, o.platform_fee, o.total, o.stripe_fee ?? '', o.items].map(esc).join(','));
   }
   return out.join('\n');
 }

@@ -26,6 +26,7 @@ function Checkout() {
   const [stripeReady, setStripeReady] = useState(false);
   const [payMethod, setPayMethod] = useState('pickup'); // becomes 'card' when Stripe loads; 'cash' = pay cash at pickup
   const [acceptCash, setAcceptCash] = useState(true);
+  const [customerFee, setCustomerFee] = useState(null); // null until the restaurant's setting loads
   // Rewards: points balance for this phone number, and the free item being claimed
   const [rewards, setRewards] = useState(null);
   const [rewardItem, setRewardItem] = useState('');
@@ -40,14 +41,14 @@ function Checkout() {
 
   const isPickup = orderType === 'pickup';
   const effectiveDeliveryFee = 0;
-  const APPTHRU_FEE = payMethod === 'cash' ? 0 : 0.99; // no fee when paying cash at pickup
+  const APPTHRU_FEE = payMethod === 'cash' ? 0 : (customerFee || 0); // only if this restaurant passes the fee to customers
   const effectiveTotal = Math.round((subtotal + effectiveDeliveryFee + tax + APPTHRU_FEE) * 100) / 100;
   const amountCents = Math.round(effectiveTotal * 100);
 
   useEffect(() => {
     if (!cart.restaurantId) return;
     fetch(`/api/restaurants/${cart.restaurantId}`).then(r => (r.ok ? r.json() : null))
-      .then(r => { if (r) setAcceptCash(r.accept_cash !== 0); }).catch(() => {});
+      .then(r => { if (r) { setAcceptCash(r.accept_cash !== 0); setCustomerFee(Number(r.customer_fee) || 0); } }).catch(() => {});
   }, [cart.restaurantId]);
 
   // Look up reward points once a full mobile number is entered
@@ -238,6 +239,7 @@ function Checkout() {
         pay_first: paying,
         pay_method: paying ? 'card' : (f.payMethod === 'cash' ? 'cash' : undefined),
         reward_item_id: f.rewardItem || undefined,
+        fee_v: 2,
       }),
     });
     if (!res.ok) {
@@ -420,7 +422,7 @@ function Checkout() {
                 </button>
                 <button type="button" role="radio" aria-checked={payMethod === 'cash'} className={payMethod === 'cash' ? 'on' : ''} onClick={() => setPayMethod('cash')}>
                   <span className="t">💵 Cash at pickup</span>
-                  <span className="s">Pay at the counter · no $0.99 fee</span>
+                  <span className="s">{customerFee > 0 ? `Pay at the counter · no $${customerFee.toFixed(2)} fee` : 'Pay at the counter'}</span>
                 </button>
               </div>
             )}
@@ -456,7 +458,7 @@ function Checkout() {
       <div className="v2-paybar">
         <div className="v2-paybar-inner">
           <div className="sum"><small>Total</small><strong>${effectiveTotal.toFixed(2)}</strong></div>
-          <button className="v2-btn" onClick={handlePlaceOrder} disabled={placing}>{payLabel}</button>
+          <button className="v2-btn" onClick={handlePlaceOrder} disabled={placing || customerFee === null}>{payLabel}</button>
         </div>
       </div>
     </div>

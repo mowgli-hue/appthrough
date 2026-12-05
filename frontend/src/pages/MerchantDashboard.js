@@ -349,8 +349,9 @@ function MerchantDashboard() {
                     <div className="insight-row"><span>Orders</span><strong>{stmt.online.count}</strong></div>
                     <div className="insight-row"><span>Food</span><strong>{money(stmt.online.food)}</strong></div>
                     <div className="insight-row"><span>GST (5%)</span><strong>{money(stmt.online.gst)}</strong></div>
-                    <div className="insight-row"><span>App-Thru fees</span><strong>{money(stmt.online.appthru_fee)}</strong></div>
+                    {stmt.online.appthru_fee > 0 && <div className="insight-row"><span>App-Thru fees paid by customers</span><strong>{money(stmt.online.appthru_fee)}</strong></div>}
                     <div className="insight-row"><span>Customers paid</span><strong>{money(stmt.online.total)}</strong></div>
+                    {stmt.online.platform_fee > 0 && <div className="insight-row stmt-sub"><span>App-Thru fees paid by you (deducted)</span><strong>−{money(stmt.online.platform_fee)}</strong></div>}
                     <div className="insight-row stmt-sub"><span>Stripe fees ({stmt.online.stripe_fee_known}/{stmt.online.count} known) · paid by {stmt.processing_fee_payer === 'restaurant' ? 'you' : 'App-Thru'}</span><strong>{money(stmt.online.stripe_fee)}</strong></div>
                     <div className="insight-row stmt-total"><span>Owed to you</span><strong>{money(stmt.settlement.owed_to_restaurant)}</strong></div>
                   </div>

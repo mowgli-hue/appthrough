@@ -296,6 +296,8 @@ function publicRestaurant(r) {
   const out = { ...r };
   PRIVATE_RESTAURANT_FIELDS.forEach(k => { delete out[k]; });
   out.rewards = rewards.config(r);
+  // What the customer is charged on top of food + tax when paying online
+  out.customer_fee = r.appthru_fee_payer === 'customer' ? APPTHRU_FEE : 0;
   return out;
 }
 
@@ -450,7 +452,12 @@ app.post('/api/orders', orderLimiter, (req, res) => {
   // App-Thru fee only when the customer pays online; nothing on cash-at-pickup
   // (so the restaurant never holds App-Thru's money)
   const payCash = req.body.pay_method === 'cash';
-  const service_fee = payCash ? 0 : APPTHRU_FEE;
+  // By default the restaurant pays the App-Thru fee (deducted from its payout)
+  // and the customer pays food + tax only. Pages loaded before this change
+  // still show the customer fee, so they are charged the way they display.
+  const restaurantPaysFee = Number(req.body.fee_v) >= 2 && restaurant.appthru_fee_payer !== 'customer';
+  const service_fee = payCash || restaurantPaysFee ? 0 : APPTHRU_FEE;
+  const platform_fee = !payCash && restaurantPaysFee ? APPTHRU_FEE : 0;
   const total = Math.round((subtotal + delivery_fee + tax + service_fee) * 100) / 100;
 
   const orderId = uuidv4();
@@ -476,6 +483,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     initialStatus, note, auth.optionalCustomerId(req),
     payCash ? 'unpaid' : 'pending', payCash ? 'cash' : (payFirst ? 'card' : null),
   );
+  if (platform_fee > 0) db.prepare('UPDATE orders SET platform_fee = ? WHERE id = ?').run(platform_fee, orderId);
   if (claim) {
     db.prepare('UPDATE orders SET reward_value = ? WHERE id = ?').run(claim.value, orderId);
     rewards.recordRedeem(restaurant, customer_phone, orderId, claim.points);
@@ -1041,6 +1049,7 @@ app.patch('/api/restaurants/:id/config', auth.authMiddleware, requireRestaurantO
   if (req.body.rewards_label !== undefined) { fields.push('rewards_label = ?'); values.push(String(req.body.rewards_label).trim().slice(0, 40) || 'Free item'); }
   if (req.body.rewards_category !== undefined) { fields.push('rewards_category = ?'); values.push(String(req.body.rewards_category).trim().slice(0, 60)); }
   if (req.body.rewards_max_value !== undefined) { fields.push('rewards_max_value = ?'); values.push(Math.max(1, Math.min(100, parseFloat(req.body.rewards_max_value) || 4.5))); }
+  if (req.body.appthru_fee_payer !== undefined) { fields.push('appthru_fee_payer = ?'); values.push(req.body.appthru_fee_payer === 'customer' ? 'customer' : 'restaurant'); }
   if (req.body.processing_fee_payer !== undefined) { fields.push('processing_fee_payer = ?'); values.push(req.body.processing_fee_payer === 'restaurant' ? 'restaurant' : 'appthru'); }
 
   if (!fields.length) return res.status(400).json({ error: 'No fields to update' });

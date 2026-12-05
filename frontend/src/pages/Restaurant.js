@@ -8,8 +8,8 @@ function Restaurant() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { itemCount, subtotal, tax, cart } = useCart();
-  const cartTotal = Math.round((subtotal + tax + 0.99) * 100) / 100; // incl. $0.99 App-Thru fee
   const [restaurant, setRestaurant] = useState(null);
+  const cartTotal = Math.round((subtotal + tax + (Number(restaurant && restaurant.customer_fee) || 0)) * 100) / 100;
   const [loading, setLoading] = useState(true);
   const [activeCat, setActiveCat] = useState('');
   const [query, setQuery] = useState('');

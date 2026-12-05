@@ -16,6 +16,7 @@ function RestaurantAdmin() {
     drive_thru_enabled: true,
     accept_cash: true,
     processing_fee_payer: 'appthru',
+    appthru_fee_payer: 'restaurant',
     rewards_enabled: false,
     rewards_points: 30,
     rewards_label: 'Free item',
@@ -45,6 +46,7 @@ function RestaurantAdmin() {
           drive_thru_enabled: data.drive_thru_enabled !== 0,
           accept_cash: data.accept_cash !== 0,
           processing_fee_payer: data.processing_fee_payer === 'restaurant' ? 'restaurant' : 'appthru',
+          appthru_fee_payer: data.appthru_fee_payer === 'customer' ? 'customer' : 'restaurant',
           rewards_enabled: Boolean(data.rewards_enabled),
           rewards_points: data.rewards_points || 30,
           rewards_label: data.rewards_label || 'Free item',
@@ -127,6 +129,20 @@ function RestaurantAdmin() {
                 <span className="admin-toggle-knob" />
               </button>
               <span>{form.accept_cash ? 'Allowed' : 'Card only'}</span>
+            </div>
+          </label>
+
+          <label className="admin-label">
+            App-Thru fee on online orders
+            <small>Who pays App-Thru's per-order fee when a customer pays in the app. If you pay, customers see food and tax only and the fee is deducted from your payout on the monthly Statement. Cash and phone orders have no fee.</small>
+            <div className="admin-toggle-row">
+              <button
+                className={`admin-toggle ${form.appthru_fee_payer === 'customer' ? 'on' : ''}`}
+                onClick={() => update('appthru_fee_payer', form.appthru_fee_payer === 'customer' ? 'restaurant' : 'customer')}
+              >
+                <span className="admin-toggle-knob" />
+              </button>
+              <span>{form.appthru_fee_payer === 'customer' ? 'Customer pays (added at checkout)' : 'Restaurant pays (deducted from payout)'}</span>
             </div>
           </label>
 

@@ -1,11 +1,17 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 
 function CartSidebar({ isOpen, onClose }) {
   const { cart, addItem, removeItem, clearCart, subtotal, tax, itemCount } = useCart();
   const navigate = useNavigate();
-  const APPTHRU_FEE = 0.99;
+  // The fee only shows when this restaurant passes it on to customers
+  const [APPTHRU_FEE, setFee] = useState(0);
+  useEffect(() => {
+    if (!cart.restaurantId) { setFee(0); return; }
+    fetch(`/api/restaurants/${cart.restaurantId}`).then(r => (r.ok ? r.json() : null))
+      .then(r => setFee(r ? Number(r.customer_fee) || 0 : 0)).catch(() => {});
+  }, [cart.restaurantId]);
   const grandTotal = Math.round((subtotal + tax + APPTHRU_FEE) * 100) / 100;
 
   const handleCheckout = () => {
@@ -58,10 +64,12 @@ function CartSidebar({ isOpen, onClose }) {
                 <span>Tax</span>
                 <span>${tax.toFixed(2)}</span>
               </div>
-              <div className="summary-row">
-                <span>App-Thru Fee</span>
-                <span>${APPTHRU_FEE.toFixed(2)}</span>
-              </div>
+              {APPTHRU_FEE > 0 && (
+                <div className="summary-row">
+                  <span>App-Thru Fee</span>
+                  <span>${APPTHRU_FEE.toFixed(2)}</span>
+                </div>
+              )}
               <div className="summary-row total">
                 <span>Total</span>
                 <span>${grandTotal.toFixed(2)}</span>

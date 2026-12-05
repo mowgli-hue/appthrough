@@ -198,4 +198,9 @@ if (!rcols.includes('rewards_enabled')) {
 }
 addCol('reward_value', 'REAL DEFAULT 0'); // menu value of a free reward item on this order
 
+// Who pays the App-Thru fee on online orders: 'restaurant' (deducted from the
+// payout; customer pays food + tax only) or 'customer' (added at checkout)
+if (!rcols.includes('appthru_fee_payer')) db.exec("ALTER TABLE restaurants ADD COLUMN appthru_fee_payer TEXT DEFAULT 'restaurant'");
+addCol('platform_fee', 'REAL DEFAULT 0'); // App-Thru fee charged to the restaurant for this order
+
 module.exports = db;
