@@ -10,7 +10,7 @@ import { homeRestaurantId, homePath } from '../utils/entry';
 const USE_EXPRESS_BUTTON = false;
 
 function Checkout() {
-  const { cart, subtotal, tax, clearCart, itemCount } = useCart();
+  const { cart, subtotal, tax, clearCart, itemCount, addItem, removeItem } = useCart();
   const navigate = useNavigate();
   // Walk-up pickup or dine-in (table not guaranteed) — no delivery
   const [orderType, setOrderType] = useState('pickup');
@@ -362,12 +362,16 @@ function Checkout() {
         <section className="v2-card">
           <h2 className="v2-h" style={{ justifyContent: 'space-between' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="v2-step">3</span> Your order</span>
-            <button type="button" className="v2-linkbtn" onClick={() => navigate(`/restaurant/${cart.restaurantId}`)}>Edit</button>
+            <button type="button" className="v2-linkbtn" onClick={() => navigate(`/restaurant/${cart.restaurantId}`)}>+ Add items</button>
           </h2>
           <div className="v2-items">
             {cart.items.map(item => (
               <div key={item.id} className="v2-item">
-                <span className="v2-qty">{item.quantity}</span>
+                <span className="v2-stepper">
+                  <button type="button" onClick={() => removeItem(item.id)} disabled={placing} aria-label={item.quantity > 1 ? `One less ${item.name}` : `Remove ${item.name}`}>{item.quantity > 1 ? '−' : '×'}</button>
+                  <b>{item.quantity}</b>
+                  <button type="button" onClick={() => addItem(item, { id: cart.restaurantId, name: cart.restaurantName, delivery_fee: cart.deliveryFee })} disabled={placing} aria-label={`One more ${item.name}`}>+</button>
+                </span>
                 <span className="nm">{item.name}</span>
                 <span className="pr">${(item.price * item.quantity).toFixed(2)}</span>
               </div>
