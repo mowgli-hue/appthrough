@@ -134,7 +134,7 @@ function RestaurantAdmin() {
 
           <label className="admin-label">
             App-Thru fee on online orders
-            <small>Who pays App-Thru's per-order fee when a customer pays in the app. If you pay, customers see food and tax only and the fee is deducted from your payout on the monthly Statement. Cash and phone orders have no fee.</small>
+            <small>Who pays App-Thru's per-order fee when a customer pays in the app. If you pay, customers see food and tax only: the fee comes off your payout for orders paid in the app, and is billed on the monthly Statement for app orders paid in cash at pickup. Orders your staff enter by phone have no fee.</small>
             <div className="admin-toggle-row">
               <button
                 className={`admin-toggle ${form.appthru_fee_payer === 'customer' ? 'on' : ''}`}

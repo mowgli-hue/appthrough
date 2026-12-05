@@ -457,7 +457,8 @@ app.post('/api/orders', orderLimiter, (req, res) => {
   // still show the customer fee, so they are charged the way they display.
   const restaurantPaysFee = Number(req.body.fee_v) >= 2 && restaurant.appthru_fee_payer !== 'customer';
   const service_fee = payCash || restaurantPaysFee ? 0 : APPTHRU_FEE;
-  const platform_fee = !payCash && restaurantPaysFee ? APPTHRU_FEE : 0;
+  // Charged to the restaurant on every app order it gets paid for, card or cash
+  const platform_fee = restaurantPaysFee ? APPTHRU_FEE : 0;
   const total = Math.round((subtotal + delivery_fee + tax + service_fee) * 100) / 100;
 
   const orderId = uuidv4();
@@ -1191,6 +1192,8 @@ app.post('/api/merchants/register', authLimiter, (req, res) => {
     greeting || '',
     pickup_instructions || '',
   );
+  // New restaurants pay their own card processing fees (same as on their terminal)
+  db.prepare("UPDATE restaurants SET processing_fee_payer = 'restaurant' WHERE id = ?").run(restaurantId);
 
   // Add menu items (skip items with no name or invalid price)
   if (menuItems && menuItems.length) {

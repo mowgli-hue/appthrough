@@ -203,4 +203,16 @@ addCol('reward_value', 'REAL DEFAULT 0'); // menu value of a free reward item on
 if (!rcols.includes('appthru_fee_payer')) db.exec("ALTER TABLE restaurants ADD COLUMN appthru_fee_payer TEXT DEFAULT 'restaurant'");
 addCol('platform_fee', 'REAL DEFAULT 0'); // App-Thru fee charged to the restaurant for this order
 
+// One-time changes that must not re-run on every start
+db.exec('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)');
+const once = (key, fn) => {
+  if (db.prepare('SELECT 1 FROM app_meta WHERE key = ?').get(key)) return;
+  fn();
+  db.prepare("INSERT INTO app_meta (key, value) VALUES (?, datetime('now'))").run(key);
+};
+// Card processing (Stripe) fees are paid by the restaurant, for every restaurant
+once('stripe_fees_to_restaurant_v1', () => {
+  db.prepare("UPDATE restaurants SET processing_fee_payer = 'restaurant'").run();
+});
+
 module.exports = db;
