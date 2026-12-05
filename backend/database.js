@@ -171,4 +171,31 @@ if (!rcols.includes('accept_cash')) db.exec('ALTER TABLE restaurants ADD COLUMN 
 // Who absorbs card processing (Stripe) fees on online orders: 'appthru' | 'restaurant'
 if (!rcols.includes('processing_fee_payer')) db.exec("ALTER TABLE restaurants ADD COLUMN processing_fee_payer TEXT DEFAULT 'appthru'");
 
+// Rewards: points per dollar, claim a free item. One balance per phone number per brand.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS rewards_ledger (
+    id TEXT PRIMARY KEY,
+    group_key TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    restaurant_id TEXT,
+    order_id TEXT,
+    kind TEXT NOT NULL,
+    points INTEGER NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS rewards_ledger_who ON rewards_ledger (group_key, phone);
+  CREATE UNIQUE INDEX IF NOT EXISTS rewards_ledger_once ON rewards_ledger (order_id, kind);
+`);
+if (!rcols.includes('rewards_enabled')) {
+  db.exec('ALTER TABLE restaurants ADD COLUMN rewards_enabled INTEGER DEFAULT 0');
+  db.exec('ALTER TABLE restaurants ADD COLUMN rewards_points INTEGER DEFAULT 30');
+  db.exec("ALTER TABLE restaurants ADD COLUMN rewards_label TEXT DEFAULT 'Free item'");
+  db.exec('ALTER TABLE restaurants ADD COLUMN rewards_category TEXT');
+  db.exec('ALTER TABLE restaurants ADD COLUMN rewards_max_value REAL DEFAULT 4.5');
+  db.exec('ALTER TABLE restaurants ADD COLUMN rewards_group TEXT');
+  // First rollout: The Chai Bar starts with a free regular chai at 30 points
+  db.prepare("UPDATE restaurants SET rewards_enabled = 1, rewards_points = 30, rewards_label = 'Free chai', rewards_category = 'Chai' WHERE name LIKE 'The Chai Bar%'").run();
+}
+addCol('reward_value', 'REAL DEFAULT 0'); // menu value of a free reward item on this order
+
 module.exports = db;

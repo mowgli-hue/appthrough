@@ -64,7 +64,7 @@ async function buildStatement(restaurant, ym) {
 
   const orders = db.prepare(`
     SELECT o.id, o.created_at, o.pickup_code, o.customer_name, o.status, o.payment_status, o.pay_method, o.source,
-           o.subtotal, o.tax, o.service_fee, o.total, o.items,
+           o.subtotal, o.tax, o.service_fee, o.total, o.items, o.reward_value,
            p.stripe_fee_cents, p.refunded_cents, p.status AS pstatus
     FROM orders o LEFT JOIN payments p ON p.id = o.payment_id
     WHERE o.restaurant_id = ? AND o.created_at >= ? AND o.created_at < ?
@@ -80,7 +80,9 @@ async function buildStatement(restaurant, ym) {
     cancelled: { count: 0, total: 0, refunded: 0, stripe_fee: 0 },
   };
   const lines = [];
+  const R = { count: 0, value: 0 };
   for (const o of orders) {
+    if (o.status !== 'cancelled' && Number(o.reward_value) > 0) { R.count++; R.value += c(o.reward_value); }
     const food = c(o.subtotal), gst = c(o.tax), fee = c(o.service_fee), total = c(o.total);
     let bucket;
     if (o.status === 'cancelled') {
@@ -136,6 +138,7 @@ async function buildStatement(restaurant, ym) {
       stripe_fees_paid_by: feePayer,
     },
     appthru: { revenue: d(appthruRevenue), stripe_cost: d(appthruCost), profit: d(appthruRevenue - appthruCost) },
+    rewards: { count: R.count, menu_value: d(R.value) },
     orders: lines,
   };
 }
@@ -155,6 +158,7 @@ function statementCsv(st) {
   out.push(['Owed to App-Thru (fees on in-store orders)', st.settlement.owed_to_appthru].map(esc).join(','));
   out.push(['NET ' + (st.settlement.direction === 'appthru_pays_restaurant' ? 'App-Thru pays restaurant' : 'Restaurant pays App-Thru'), Math.abs(st.settlement.net)].map(esc).join(','));
   out.push(['Stripe fees total (paid by ' + st.settlement.stripe_fees_paid_by + ')', st.settlement.stripe_fees_total].map(esc).join(','));
+  out.push(['Rewards given (free items, funded by restaurant, already excluded from food totals)', st.rewards.count, '', '', '', st.rewards.menu_value].map(esc).join(','));
   out.push('');
   out.push(['date_utc', 'code', 'customer', 'bucket', 'status', 'payment_status', 'pay_method', 'source', 'food', 'gst', 'appthru_fee', 'total', 'stripe_fee', 'items'].map(esc).join(','));
   for (const o of st.orders) {

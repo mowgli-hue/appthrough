@@ -16,6 +16,11 @@ function RestaurantAdmin() {
     drive_thru_enabled: true,
     accept_cash: true,
     processing_fee_payer: 'appthru',
+    rewards_enabled: false,
+    rewards_points: 30,
+    rewards_label: 'Free item',
+    rewards_category: '',
+    rewards_max_value: 4.5,
     notification_phone: '',
     notification_email: '',
     clover_mid: '',
@@ -40,6 +45,11 @@ function RestaurantAdmin() {
           drive_thru_enabled: data.drive_thru_enabled !== 0,
           accept_cash: data.accept_cash !== 0,
           processing_fee_payer: data.processing_fee_payer === 'restaurant' ? 'restaurant' : 'appthru',
+          rewards_enabled: Boolean(data.rewards_enabled),
+          rewards_points: data.rewards_points || 30,
+          rewards_label: data.rewards_label || 'Free item',
+          rewards_category: data.rewards_category || '',
+          rewards_max_value: data.rewards_max_value || 4.5,
           notification_phone: data.notification_phone || '',
           notification_email: data.notification_email || '',
           clover_mid: data.clover_mid || '',
@@ -133,6 +143,43 @@ function RestaurantAdmin() {
               <span>{form.processing_fee_payer === 'restaurant' ? 'Restaurant pays (deducted from payout)' : 'App-Thru pays'}</span>
             </div>
           </label>
+
+          <label className="admin-label">
+            Rewards
+            <small>Customers earn 1 point for every $1 they spend (before tax). When they reach the points below they can add one free item to an order. You fund the free item; it appears on your monthly Statement.</small>
+            <div className="admin-toggle-row">
+              <button
+                className={`admin-toggle ${form.rewards_enabled ? 'on' : ''}`}
+                onClick={() => update('rewards_enabled', !form.rewards_enabled)}
+              >
+                <span className="admin-toggle-knob" />
+              </button>
+              <span>{form.rewards_enabled ? 'On' : 'Off'}</span>
+            </div>
+          </label>
+          {form.rewards_enabled && (
+            <>
+              <label className="admin-label">
+                Points needed for the free item
+                <input className="admin-select" type="number" min="1" value={form.rewards_points} onChange={e => update('rewards_points', e.target.value)} />
+              </label>
+              <label className="admin-label">
+                What customers see
+                <small>For example "Free chai".</small>
+                <input className="admin-select" type="text" maxLength={40} value={form.rewards_label} onChange={e => update('rewards_label', e.target.value)} />
+              </label>
+              <label className="admin-label">
+                Menu category the free item comes from
+                <small>Type the category exactly as it appears on your menu, for example "Chai". Customers get the smallest size. Leave blank to allow any item.</small>
+                <input className="admin-select" type="text" maxLength={60} value={form.rewards_category} onChange={e => update('rewards_category', e.target.value)} />
+              </label>
+              <label className="admin-label">
+                Highest menu price that can be free ($)
+                <small>Items priced above this cannot be claimed.</small>
+                <input className="admin-select" type="number" min="1" step="0.25" value={form.rewards_max_value} onChange={e => update('rewards_max_value', e.target.value)} />
+              </label>
+            </>
+          )}
 
           <label className="admin-label">
             Custom Greeting

@@ -113,6 +113,12 @@ function Restaurant() {
         </div>
       </div>
 
+      {restaurant.rewards && (
+        <div className="v2-rewards-strip">
+          <strong>Rewards</strong>
+          <span>1 point for every $1. {restaurant.rewards.label} at {restaurant.rewards.points_needed} points.</span>
+        </div>
+      )}
       <SayItBar restaurant={restaurant} />
 
       <nav className="v2-tabs" aria-label="Search and categories">

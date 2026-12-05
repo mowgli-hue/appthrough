@@ -66,11 +66,17 @@ async function notifyPhoneOrderPlaced(order) {
   );
 }
 
+function rewardsLine(rw) {
+  if (!rw || !rw.points) return '';
+  const what = String(rw.label || 'reward').toLowerCase();
+  return rw.to_go > 0 ? ` You have ${rw.points} points, ${rw.to_go} more for a ${what}.` : ` You have ${rw.points} points: your ${what} is ready to claim on your next order.`;
+}
+
 async function notifyOrderReady(order) {
   if (!order.customer_phone) return;
   await sendSMS(
     order.customer_phone,
-    `🛎️ App-Thru: Your order is READY! Walk up to ${order.restaurant_name} and show code: ${order.pickup_code}. Enjoy your meal!`
+    `🛎️ App-Thru: Your order is READY! Walk up to ${order.restaurant_name} and show code: ${order.pickup_code}. Enjoy your meal!${rewardsLine(order.rewards)}`
   );
 }
 

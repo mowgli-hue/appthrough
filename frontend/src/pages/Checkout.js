@@ -26,6 +26,9 @@ function Checkout() {
   const [stripeReady, setStripeReady] = useState(false);
   const [payMethod, setPayMethod] = useState('pickup'); // becomes 'card' when Stripe loads; 'cash' = pay cash at pickup
   const [acceptCash, setAcceptCash] = useState(true);
+  // Rewards: points balance for this phone number, and the free item being claimed
+  const [rewards, setRewards] = useState(null);
+  const [rewardItem, setRewardItem] = useState('');
   const stripeRef = useRef(null);
   const elementsRef = useRef(null);
   const currencyRef = useRef('cad');
@@ -46,6 +49,20 @@ function Checkout() {
     fetch(`/api/restaurants/${cart.restaurantId}`).then(r => (r.ok ? r.json() : null))
       .then(r => { if (r) setAcceptCash(r.accept_cash !== 0); }).catch(() => {});
   }, [cart.restaurantId]);
+
+  // Look up reward points once a full mobile number is entered
+  const phoneDigits = phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  useEffect(() => {
+    if (!cart.restaurantId || phoneDigits.length !== 10) { setRewards(null); setRewardItem(''); return undefined; }
+    let off = false;
+    const t = setTimeout(() => {
+      fetch('/api/rewards/balance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ restaurant_id: cart.restaurantId, phone: phoneDigits }) })
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => { if (off) return; setRewards(d && d.enabled ? d : null); if (!d || !d.can_claim) setRewardItem(''); })
+        .catch(() => {});
+    }, 400);
+    return () => { off = true; clearTimeout(t); };
+  }, [cart.restaurantId, phoneDigits]);
 
   useEffect(() => {
     let cancelled = false;
@@ -196,7 +213,7 @@ function Checkout() {
   const validPhone = (p) => p.replace(/\D/g, '').length >= 10;
 
   // Latest form values for the Apple Pay handler (it is registered once)
-  formRef.current = { name, phone, note, orderType, cart };
+  formRef.current = { name, phone, note, orderType, cart, rewardItem };
 
   const validateForm = (f = formRef.current) => {
     if (!f.name.trim()) return 'Please enter your name.';
@@ -220,6 +237,7 @@ function Checkout() {
         note: f.note,
         pay_first: paying,
         pay_method: paying ? 'card' : (f.payMethod === 'cash' ? 'cash' : undefined),
+        reward_item_id: f.rewardItem || undefined,
       }),
     });
     if (!res.ok) {
@@ -277,13 +295,14 @@ function Checkout() {
 
     setPlacing(true);
     try {
-      await createOrderAndPay(payingByCard ? elementsRef.current : null, { name, phone, note, orderType, cart, payMethod });
+      await createOrderAndPay(payingByCard ? elementsRef.current : null, { name, phone, note, orderType, cart, payMethod, rewardItem });
     } catch (e) {
       setError(e.message || 'Failed to place order. Please try again.');
       setPlacing(false);
     }
   };
 
+  const rewardPick = rewards && rewardItem ? (rewards.items || []).find(it => it.id === rewardItem) : null;
   const payLabel = placing
     ? 'Placing order…'
     : `${stripeReady && payMethod === 'card' ? 'Pay' : (payMethod === 'cash' ? 'Place order · pay cash at pickup' : 'Place order')} · $${effectiveTotal.toFixed(2)}`;
@@ -351,6 +370,37 @@ function Checkout() {
               </div>
             ))}
           </div>
+          {rewardPick && (
+            <div className="v2-items" style={{ marginTop: 0 }}>
+              <div className="v2-item">
+                <span className="v2-qty">1</span>
+                <span className="nm">{rewardPick.name}</span>
+                <span className="pr v2-free">FREE</span>
+              </div>
+            </div>
+          )}
+          {rewards && (
+            <div className={`v2-rewards ${rewards.can_claim ? 'ready' : ''}`}>
+              <div className="v2-rewards-top">
+                <strong>{rewards.points} point{rewards.points === 1 ? '' : 's'}</strong>
+                <span>{rewards.can_claim
+                  ? `Your ${rewards.label.toLowerCase()} is ready to claim`
+                  : `${rewards.to_go} more for a ${rewards.label.toLowerCase()}`}</span>
+              </div>
+              <div className="v2-rewards-bar"><i style={{ width: `${Math.min(100, (rewards.points / rewards.points_needed) * 100)}%` }} /></div>
+              {rewards.can_claim && rewards.items && rewards.items.length > 0 ? (
+                <div className="v2-rewards-claim">
+                  <select value={rewardItem} onChange={(e) => setRewardItem(e.target.value)} aria-label="Choose your free item">
+                    <option value="">Save my points for later</option>
+                    {rewards.items.map(it => <option key={it.id} value={it.id}>{it.name} · free</option>)}
+                  </select>
+                  <small>{rewardItem ? `Uses ${rewards.points_needed} points.` : `Pick one to add it free to this order.`} This order earns {Math.floor(subtotal)} more.</small>
+                </div>
+              ) : (
+                <small>This order earns {Math.floor(subtotal)} point{Math.floor(subtotal) === 1 ? '' : 's'}: 1 point for every $1.</small>
+              )}
+            </div>
+          )}
           <div style={{ marginTop: 10 }}>
             <div className="v2-row"><span>Subtotal</span><span>${subtotal.toFixed(2)}</span></div>
             <div className="v2-row"><span>GST</span><span>${tax.toFixed(2)}</span></div>

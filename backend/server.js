@@ -5,6 +5,7 @@ const db = require('./database');
 const { v4: uuidv4 } = require('uuid');
 const agent = require('./agent');
 const sms = require('./sms');
+const rewards = require('./rewards');
 const email = require('./email');
 const clover = require('./clover');
 const payments = require('./payments');
@@ -219,6 +220,7 @@ function releasePaidOrder(orderId, paymentId, why) {
     FROM orders o JOIN restaurants r ON o.restaurant_id = r.id WHERE o.id = ?
   `).get(orderId);
   if (!ord) return false;
+  rewards.award(orderId);
   if (why !== 'confirm') console.log(`[reconcile] released paid order ${ord.pickup_code} (${orderId})`);
   if (ord.customer_phone) {
     sms.notifyOrderPlaced({
@@ -268,6 +270,7 @@ app.post('/api/payments/confirm', async (req, res) => {
       }
       // If this order was held for payment, release it to the kitchen now
       releasePaidOrder(payment.order_id, paymentId, 'confirm');
+      rewards.award(payment.order_id);
     }
   }
 
@@ -292,6 +295,7 @@ function publicRestaurant(r) {
   if (!r) return r;
   const out = { ...r };
   PRIVATE_RESTAURANT_FIELDS.forEach(k => { delete out[k]; });
+  out.rewards = rewards.config(r);
   return out;
 }
 
@@ -429,7 +433,17 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     return res.status(404).json({ error: 'This restaurant is not taking orders' });
   }
 
+  // Reward claim: the free item is added here as a $0 line, so the amount the
+  // customer pays is exactly their cart (payment flow is untouched)
+  let claim = null;
+  if (req.body.reward_item_id) {
+    claim = rewards.claimLine(restaurant, customer_phone, String(req.body.reward_item_id));
+    if (claim.error) return res.status(400).json({ error: claim.error });
+    for (let k = items.length - 1; k >= 0; k--) if (items[k] && items[k].reward) items.splice(k, 1);
+    if (!items.length) return res.status(400).json({ error: 'Add at least one item to your order to use your reward' });
+  }
   const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  if (claim) items.push(claim.line);
   // Walk-up pickup = no delivery fee (that's the whole point!)
   const delivery_fee = type !== 'delivery' ? 0 : restaurant.delivery_fee;
   const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
@@ -462,6 +476,10 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     initialStatus, note, auth.optionalCustomerId(req),
     payCash ? 'unpaid' : 'pending', payCash ? 'cash' : (payFirst ? 'card' : null),
   );
+  if (claim) {
+    db.prepare('UPDATE orders SET reward_value = ? WHERE id = ?').run(claim.value, orderId);
+    rewards.recordRedeem(restaurant, customer_phone, orderId, claim.points);
+  }
 
   // Notifications go out now for pay-at-pickup orders; card orders notify
   // only after the payment succeeds (see /api/payments/confirm)
@@ -584,6 +602,7 @@ app.post('/api/orders/:id/mark-paid', auth.authMiddleware, (req, res) => {
   }
   const how = ['cash', 'tap'].includes(req.body && req.body.method) ? req.body.method : null;
   db.prepare("UPDATE orders SET payment_status = 'paid_in_store', pay_method = COALESCE(?, pay_method) WHERE id = ?").run(how, order.id);
+  rewards.award(order.id);
   res.json({ id: order.id, payment_status: 'paid_in_store', pay_method: how || order.pay_method });
 });
 
@@ -615,9 +634,11 @@ app.patch('/api/orders/:id/status', auth.authMiddleware, (req, res) => {
   `).get(req.params.id);
   updated.items = JSON.parse(updated.items);
 
+  if (status === 'cancelled') rewards.reverse(req.params.id);
   // Send SMS when order is ready
   if (status === 'ready' && updated.customer_phone) {
-    sms.notifyOrderReady(updated).catch(() => {});
+    const rw = rewards.forOrder(updated);
+    sms.notifyOrderReady({ ...updated, rewards: rw }).catch(() => {});
   }
 
   res.json(updated);
@@ -696,12 +717,22 @@ app.get('/api/orders/:id', (req, res) => {
     order.estimated_minutes = 0;
   }
 
+  order.rewards = rewards.forOrder(order);
   // Minimize exposed PII on this public-by-link endpoint
   if (order.customer_phone) {
     order.customer_phone = '•••••' + String(order.customer_phone).slice(-4);
   }
 
   res.json(order);
+});
+
+// Rewards balance for a phone number at a restaurant (POST so it is rate limited)
+const rewardsLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests, try again shortly' } });
+app.post('/api/rewards/balance', rewardsLimiter, (req, res) => {
+  const restaurant = db.prepare('SELECT * FROM restaurants WHERE id = ?').get(String(req.body.restaurant_id || ''));
+  const sum = restaurant ? rewards.summary(restaurant, req.body.phone) : null;
+  if (!sum) return res.json({ enabled: false });
+  res.json({ ...sum, items: sum.can_claim ? rewards.eligibleItems(restaurant) : [] });
 });
 
 // Customer-initiated cancel: within 5 minutes, while still preparing.
@@ -731,6 +762,7 @@ app.post('/api/orders/:id/cancel', orderLimiter, async (req, res) => {
     }
   }
   db.prepare("UPDATE orders SET status = 'cancelled' WHERE id = ?").run(order.id);
+  rewards.reverse(order.id);
 
   // Let the restaurant know so the kitchen stops making it
   const r = db.prepare('SELECT * FROM restaurants WHERE id = ?').get(order.restaurant_id);
@@ -1004,6 +1036,11 @@ app.patch('/api/restaurants/:id/config', auth.authMiddleware, requireRestaurantO
   if (req.body.name !== undefined && String(req.body.name).trim()) { fields.push('name = ?'); values.push(String(req.body.name).trim().slice(0, 80)); }
   if (req.body.address !== undefined) { fields.push('address = ?'); values.push(String(req.body.address).slice(0, 160)); }
   if (req.body.accept_cash !== undefined) { fields.push('accept_cash = ?'); values.push(req.body.accept_cash ? 1 : 0); }
+  if (req.body.rewards_enabled !== undefined) { fields.push('rewards_enabled = ?'); values.push(req.body.rewards_enabled ? 1 : 0); }
+  if (req.body.rewards_points !== undefined) { fields.push('rewards_points = ?'); values.push(Math.max(1, Math.min(10000, parseInt(req.body.rewards_points, 10) || 30))); }
+  if (req.body.rewards_label !== undefined) { fields.push('rewards_label = ?'); values.push(String(req.body.rewards_label).trim().slice(0, 40) || 'Free item'); }
+  if (req.body.rewards_category !== undefined) { fields.push('rewards_category = ?'); values.push(String(req.body.rewards_category).trim().slice(0, 60)); }
+  if (req.body.rewards_max_value !== undefined) { fields.push('rewards_max_value = ?'); values.push(Math.max(1, Math.min(100, parseFloat(req.body.rewards_max_value) || 4.5))); }
   if (req.body.processing_fee_payer !== undefined) { fields.push('processing_fee_payer = ?'); values.push(req.body.processing_fee_payer === 'restaurant' ? 'restaurant' : 'appthru'); }
 
   if (!fields.length) return res.status(400).json({ error: 'No fields to update' });

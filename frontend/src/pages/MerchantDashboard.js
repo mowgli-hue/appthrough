@@ -370,6 +370,7 @@ function MerchantDashboard() {
                   <h3>Other</h3>
                   <div className="insight-rows">
                     <div className="insight-row"><span>Cancelled / refunded (excluded)</span><strong>{stmt.cancelled.count} · {money(stmt.cancelled.refunded)}</strong></div>
+                    {stmt.rewards && stmt.rewards.count > 0 && <div className="insight-row"><span>Rewards given (free items you funded)</span><strong>{stmt.rewards.count} · menu value {money(stmt.rewards.menu_value)}</strong></div>}
                     <div className="insight-row"><span>Still unpaid (not settled yet)</span><strong>{stmt.unpaid.count} · {money(stmt.unpaid.total)}</strong></div>
                     <div className="insight-row"><span>Total App-Thru fees this month</span><strong>{money(stmt.appthru.revenue)}</strong></div>
                   </div>
