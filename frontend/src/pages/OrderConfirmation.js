@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { rememberOrder } from '../utils/myOrders';
 import { useParams, Link } from 'react-router-dom';
 import GetAppCard from '../components/GetApp';
+import { isNativeApp } from '../utils/customer';
+import { homePath } from '../utils/entry';
 
 const PICKUP_STEPS = [
   { key: 'preparing', label: 'Preparing your order', icon: '👨‍🍳' },
@@ -105,7 +107,7 @@ function OrderConfirmation() {
       <div className="v2"><div className="v2-empty">
         <div className="ic">🧾</div><h2>Order not found</h2>
         <p>Check the link in your text message.</p>
-        <Link to="/" className="v2-btn">Go home</Link>
+        <Link to={homePath()} className="v2-btn">Go home</Link>
       </div></div>
     );
   }
@@ -256,7 +258,7 @@ function OrderConfirmation() {
             <a className="v2-btn ghost block" href={`tel:${order.restaurant_phone}`}>📞 Call {order.restaurant_name}</a>
           )}
           <GetAppCard title="Next time, order in one tap" sub="Get the App-Thru app — your orders and card are saved." />
-          <Link to="/" className="v2-btn block">Order something else</Link>
+          <Link to={isNativeApp() ? '/' : `/restaurant/${order.restaurant_id}`} className="v2-btn block">Order something else</Link>
           {st === 'preparing' && !cancelMsg && (
             <button className="v2-cancel" onClick={cancelOrder} disabled={cancelling}>
               {cancelling ? 'Cancelling…' : 'Cancel order (within 5 min · full refund)'}

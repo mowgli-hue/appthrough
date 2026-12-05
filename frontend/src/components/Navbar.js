@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { isNativeApp } from '../utils/customer';
+import { homeRestaurantId, homePath } from '../utils/entry';
 
 function Navbar({ onCartClick }) {
   const { itemCount } = useCart();
@@ -9,6 +10,7 @@ function Navbar({ onCartClick }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isHome = pathname === '/';
+  const direct = Boolean(homeRestaurantId()); // came in through one restaurant's own link
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -21,12 +23,12 @@ function Navbar({ onCartClick }) {
   return (
     <nav className="navbar">
       <div className="navbar-container">
-        <Link to="/" className="navbar-brand">
+        <Link to={homePath()} className="navbar-brand">
           <img className="brand-logo" src="/applogo.png" alt="App-Thru" />
           <span className="brand-text">App-Thru</span>
         </Link>
 
-        <form className="navbar-search" onSubmit={handleSearch}>
+        <form className="navbar-search" onSubmit={handleSearch} style={direct ? { visibility: 'hidden' } : undefined}>
           <span className="search-icon">🔍</span>
           <input
             type="text"

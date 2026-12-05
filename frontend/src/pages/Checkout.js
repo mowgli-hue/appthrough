@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { rememberOrder } from '../utils/myOrders';
 import { customerHeaders, getCustomer, getCustomerToken } from '../utils/customer';
+import { homeRestaurantId, homePath } from '../utils/entry';
 
 // Separate Apple Pay button is off: Apple Pay inside the payment list is the
 // proven path (see Stripe history). Flip to true only after testing on an iPhone.
@@ -205,7 +206,7 @@ function Checkout() {
         <div className="checkout-empty">
           <span>🛒</span>
           <h2>Your cart is empty</h2>
-          <button onClick={() => navigate('/')}>Browse Restaurants</button>
+          <button onClick={() => navigate(homePath())}>{homeRestaurantId() ? 'Back to the menu' : 'Browse Restaurants'}</button>
         </div>
       </div>
     );
@@ -313,7 +314,7 @@ function Checkout() {
     <div className="v2">
       <div className="v2-checkout">
         <div className="v2-head">
-          <button className="v2-back" onClick={() => navigate(-1)} aria-label="Back">←</button>
+          <button className="v2-back" onClick={() => navigate(cart.restaurantId ? `/restaurant/${cart.restaurantId}` : homePath())} aria-label="Back">←</button>
           <div>
             <p className="v2-eyebrow">Checkout</p>
             <h1>{cart.restaurantName}</h1>

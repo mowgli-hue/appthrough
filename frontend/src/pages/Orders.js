@@ -3,6 +3,7 @@ import { formatDate } from '../utils/time';
 import { myOrderIds } from '../utils/myOrders';
 import { getCustomerToken, customerHeaders } from '../utils/customer';
 import { Link } from 'react-router-dom';
+import { homePath } from '../utils/entry';
 
 function Orders() {
   const [orders, setOrders] = useState([]);
@@ -39,7 +40,7 @@ function Orders() {
             <div className="ic">🧾</div>
             <h2>No orders yet</h2>
             <p>When you order, it'll show up here so you can track it.</p>
-            <Link to="/" className="v2-btn">Find something good</Link>
+            <Link to={homePath()} className="v2-btn">Find something good</Link>
           </div>
         ) : (
           orders.map(order => (

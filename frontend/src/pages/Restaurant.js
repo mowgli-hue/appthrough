@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import MenuItem from '../components/MenuItem';
 import SayItBar from '../components/SayItBar';
+import { homeRestaurantId, homePath } from '../utils/entry';
 import { useCart } from '../context/CartContext';
 
 function Restaurant() {
@@ -55,7 +56,7 @@ function Restaurant() {
         <div className="ic">🍽️</div>
         <h2>This place isn't taking orders</h2>
         <p>It may have closed or moved. Pick another spot.</p>
-        <button className="v2-btn" onClick={() => navigate('/')}>See places</button>
+        <button className="v2-btn" onClick={() => navigate(homePath())}>{homeRestaurantId() && homeRestaurantId() !== id ? 'Back to the menu' : 'See places'}</button>
       </div></div>
     );
   }
@@ -95,7 +96,9 @@ function Restaurant() {
   return (
     <div className="v2">
       <div className="v2-rest-hero" style={restaurant.image ? { backgroundImage: `url(${restaurant.image})` } : undefined}>
-        <button className="v2-back" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="Back">←</button>
+        {homeRestaurantId() !== restaurant.id && (
+          <button className="v2-back" onClick={() => (homeRestaurantId() ? navigate(homePath()) : window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="Back">←</button>
+        )}
       </div>
 
       <div className="v2-rest-info">

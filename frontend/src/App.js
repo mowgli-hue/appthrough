@@ -27,6 +27,9 @@ import AppHome from './pages/AppHome';
 import Landing from './pages/Landing';
 import { getToken, getRestaurantId, clearSession } from './utils/auth';
 import { isNativeApp, getCustomerToken, isGuest, openInBrowser } from './utils/customer';
+import { initEntry } from './utils/entry';
+
+initEntry();
 
 // Mobile app bottom tabs
 function TabBar({ onCart }) {
