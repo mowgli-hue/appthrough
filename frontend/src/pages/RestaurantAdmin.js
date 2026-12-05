@@ -23,6 +23,7 @@ function RestaurantAdmin() {
     rewards_category: '',
     rewards_max_value: 4.5,
     notification_phone: '',
+    contact_phone: '',
     notification_email: '',
     clover_mid: '',
     clover_token: '',
@@ -53,6 +54,7 @@ function RestaurantAdmin() {
           rewards_category: data.rewards_category || '',
           rewards_max_value: data.rewards_max_value || 4.5,
           notification_phone: data.notification_phone || '',
+          contact_phone: data.contact_phone || '',
           notification_email: data.notification_email || '',
           clover_mid: data.clover_mid || '',
           clover_token: data.clover_token || '',
@@ -231,6 +233,19 @@ function RestaurantAdmin() {
               placeholder="+1 403 555 0123"
               value={form.notification_phone}
               onChange={e => update('notification_phone', e.target.value)}
+            />
+          </label>
+
+          <label className="admin-label">
+            Phone number customers call
+            <small>Shown as the "Call" button on the customer's order page. If blank, the alert number above is used.</small>
+            <input
+              type="tel"
+              className="admin-textarea"
+              style={{ minHeight: 'auto', padding: '10px 14px' }}
+              placeholder="604 555 0123"
+              value={form.contact_phone}
+              onChange={e => update('contact_phone', e.target.value)}
             />
           </label>
 

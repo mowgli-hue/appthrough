@@ -731,7 +731,7 @@ app.get('/api/pickup-orders', auth.authMiddleware, async (req, res) => {
 // Get order by ID (includes queue position + ETA for pickup orders)
 app.get('/api/orders/:id', (req, res) => {
   const order = db.prepare(`
-    SELECT o.*, r.name as restaurant_name, r.image as restaurant_image, r.prep_minutes as restaurant_prep_minutes, r.notification_phone as restaurant_phone
+    SELECT o.*, r.name as restaurant_name, r.image as restaurant_image, r.prep_minutes as restaurant_prep_minutes, COALESCE(NULLIF(r.contact_phone, ''), r.notification_phone) as restaurant_phone
     FROM orders o
     JOIN restaurants r ON o.restaurant_id = r.id
     WHERE o.id = ?
@@ -1084,6 +1084,7 @@ app.patch('/api/restaurants/:id/config', auth.authMiddleware, requireRestaurantO
   if (req.body.rewards_label !== undefined) { fields.push('rewards_label = ?'); values.push(String(req.body.rewards_label).trim().slice(0, 40) || 'Free item'); }
   if (req.body.rewards_category !== undefined) { fields.push('rewards_category = ?'); values.push(String(req.body.rewards_category).trim().slice(0, 60)); }
   if (req.body.rewards_max_value !== undefined) { fields.push('rewards_max_value = ?'); values.push(Math.max(1, Math.min(100, parseFloat(req.body.rewards_max_value) || 4.5))); }
+  if (req.body.contact_phone !== undefined) { fields.push('contact_phone = ?'); values.push(String(req.body.contact_phone).replace(/[^\d+]/g, '').slice(0, 20)); }
   if (req.body.appthru_fee_payer !== undefined) { fields.push('appthru_fee_payer = ?'); values.push(req.body.appthru_fee_payer === 'customer' ? 'customer' : 'restaurant'); }
   if (req.body.processing_fee_payer !== undefined) { fields.push('processing_fee_payer = ?'); values.push(req.body.processing_fee_payer === 'restaurant' ? 'restaurant' : 'appthru'); }
 

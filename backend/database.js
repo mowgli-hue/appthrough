@@ -215,4 +215,10 @@ once('stripe_fees_to_restaurant_v1', () => {
   db.prepare("UPDATE restaurants SET processing_fee_payer = 'restaurant'").run();
 });
 
+// Public phone number customers call (separate from the private number that gets order alert texts)
+if (!rcols.includes('contact_phone')) db.exec('ALTER TABLE restaurants ADD COLUMN contact_phone TEXT');
+once('chaibar_contact_phone_v1', () => {
+  db.prepare("UPDATE restaurants SET contact_phone = '6044960508' WHERE name LIKE 'The Chai Bar%'").run();
+});
+
 module.exports = db;
