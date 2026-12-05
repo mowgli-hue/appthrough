@@ -157,10 +157,14 @@ function OrderConfirmation() {
         {order.rewards && st !== 'cancelled' && (
           <div className="v2-rewards ready" style={{ marginBottom: 14 }}>
             <div className="v2-rewards-top">
-              <strong>{order.rewards.points} point{order.rewards.points === 1 ? '' : 's'}</strong>
+              <strong>
+                {order.rewards.points} point{order.rewards.points === 1 ? '' : 's'}
+                {order.rewards.earned > 0 && <b className="v2-plus">+{order.rewards.earned}</b>}
+                {!order.rewards.earned && order.rewards.will_earn > 0 && <b className="v2-plus pending">+{order.rewards.will_earn}</b>}
+              </strong>
               <span>{order.rewards.earned > 0
-                ? `You earned ${order.rewards.earned} on this order`
-                : order.rewards.will_earn > 0 ? `${order.rewards.will_earn} more once this order is paid` : 'Your rewards balance'}</span>
+                ? 'earned on this order'
+                : order.rewards.will_earn > 0 ? 'added once this order is paid' : 'Your rewards balance'}</span>
             </div>
             <div className="v2-rewards-bar"><i style={{ width: `${Math.min(100, (order.rewards.points / order.rewards.points_needed) * 100)}%` }} /></div>
             <small>{order.rewards.used > 0 ? `You used ${order.rewards.used} points for your ${order.rewards.label.toLowerCase()}. ` : ''}

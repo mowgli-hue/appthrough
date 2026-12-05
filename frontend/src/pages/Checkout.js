@@ -384,7 +384,7 @@ function Checkout() {
           {rewards && (
             <div className={`v2-rewards ${rewards.can_claim ? 'ready' : ''}`}>
               <div className="v2-rewards-top">
-                <strong>{rewards.points} point{rewards.points === 1 ? '' : 's'}</strong>
+                <strong>{rewards.points} point{rewards.points === 1 ? '' : 's'}{Math.floor(subtotal) > 0 && <b className="v2-plus">+{Math.floor(subtotal)}</b>}</strong>
                 <span>{rewards.can_claim
                   ? `Your ${rewards.label.toLowerCase()} is ready to claim`
                   : `${rewards.to_go} more for a ${rewards.label.toLowerCase()}`}</span>
