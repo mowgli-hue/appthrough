@@ -108,6 +108,12 @@ async function pushOrder(order) {
     if (order.service_fee > 0) lineItems.push({ name: 'App-Thru fee', price: cents(order.service_fee), taxRates: [] });
     await cv(creds, 'POST', `/orders/${cloverOrder.id}/bulk_line_items`, { items: lineItems });
 
+    // Clover does not total custom orders itself, and an order with no total
+    // (or whose state was dropped) can print but stay off the device's Orders
+    // screen. Set the total and re-assert "open" before recording the payment.
+    await cv(creds, 'POST', `/orders/${cloverOrder.id}`, { total: cents(order.total), state: 'open' })
+      .catch(err => console.warn('[clover] could not set total:', err.message));
+
     // Record payment as external tender so Clover shows it paid.
     // Phone orders stay OPEN/unpaid so staff take the card tap on Clover.
     const tenderId = unpaid ? null : await externalTender(creds);
@@ -126,6 +132,10 @@ async function pushOrder(order) {
     }
 
     console.log(`[clover] pushed order ${order.pickup_code} -> ${creds.key} (${cloverOrder.id})`);
+    // Read it back so the log shows exactly what Clover stored (helps when an order is missing on the device)
+    cv(creds, 'GET', `/orders/${cloverOrder.id}`).then(o => {
+      console.log(`[clover] check ${order.pickup_code}: state=${o.state} paymentState=${o.paymentState} total=${o.total} employee=${o.employee ? o.employee.id : 'none'} device=${o.device ? o.device.id : 'none'} orderType=${o.orderType ? o.orderType.id : 'none'}`);
+    }).catch(() => {});
     return cloverOrder.id;
   } catch (err) {
     console.error('[clover] push failed for', order.pickup_code, '-', err.message);
