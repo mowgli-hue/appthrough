@@ -184,7 +184,7 @@ function OrderConfirmation() {
             <div className="perf" />
             <div className="meta">
               <div><span>Name</span><b>{order.customer_name || 'Guest'}</b></div>
-              <div><span>Type</span><b>{isDineIn ? 'Dine-in' : 'Pickup'}</b></div>
+              <div><span>Type</span><b>{isDineIn ? 'Dine-in' : 'Takeout'}</b></div>
               <div><span>Total</span><b>${order.total.toFixed(2)}</b></div>
             </div>
           </div>

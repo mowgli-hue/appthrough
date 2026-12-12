@@ -3,6 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom';
 import MenuItem from '../components/MenuItem';
 import SayItBar from '../components/SayItBar';
 import { homeRestaurantId, homePath } from '../utils/entry';
+import { getOrderType, saveOrderType } from '../utils/orderType';
+import { isNativeApp } from '../utils/customer';
+import { storeUrl } from '../components/GetApp';
 import { useCart } from '../context/CartContext';
 
 function Restaurant() {
@@ -10,6 +13,9 @@ function Restaurant() {
   const navigate = useNavigate();
   const { itemCount, subtotal, tax, cart } = useCart();
   const [restaurant, setRestaurant] = useState(null);
+  const [orderType, setOrderTypeState] = useState(getOrderType);
+  const pickType = (t) => { setOrderTypeState(t); saveOrderType(t); };
+  const [bannerOff, setBannerOff] = useState(() => { try { return sessionStorage.getItem('appthru_banner_off') === '1'; } catch { return false; } });
   const cartTotal = Math.round((subtotal + tax + (Number(restaurant && restaurant.customer_fee) || 0)) * 100) / 100;
   const [loading, setLoading] = useState(true);
   const [activeCat, setActiveCat] = useState('');
@@ -110,11 +116,30 @@ function Restaurant() {
           <div className="v2-rest-pills">
             <span className="v2-pill ok">● Taking orders</span>
             <span className="v2-pill">⏱ {restaurant.delivery_time || '15–25 min'}</span>
-            <span className="v2-pill">Walk-up pickup</span>
-            <span className="v2-pill">Dine-in</span>
           </div>
         </div>
       </div>
+
+      <div className="v2-ordertype" role="radiogroup" aria-label="Dine-in or takeout">
+        <button type="button" role="radio" aria-checked={orderType === 'dinein'} className={orderType === 'dinein' ? 'on' : ''} onClick={() => pickType('dinein')}>
+          <strong>Dine-in</strong><span>Eat here</span>
+        </button>
+        <button type="button" role="radio" aria-checked={orderType === 'pickup'} className={orderType === 'pickup' ? 'on' : ''} onClick={() => pickType('pickup')}>
+          <strong>Takeout</strong><span>Grab it and go</span>
+        </button>
+      </div>
+
+      {!isNativeApp() && !bannerOff && (
+        <div className="v2-appbanner">
+          <img src="/favicon-64.png" alt="" />
+          <div>
+            <strong>Get the app</strong>
+            <span>Order {String(restaurant.name).split(/\s+[—–-]\s+/)[0]} in one tap{restaurant.rewards ? ' and collect points' : ''}.</span>
+          </div>
+          <a className="v2-appbanner-btn" href={storeUrl() || '/app'} target="_blank" rel="noopener noreferrer">Download</a>
+          <button type="button" className="v2-appbanner-x" aria-label="Hide" onClick={() => { setBannerOff(true); try { sessionStorage.setItem('appthru_banner_off', '1'); } catch {} }}>×</button>
+        </div>
+      )}
 
       {restaurant.rewards && (
         <div className="v2-rewards-strip">

@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import { rememberOrder } from '../utils/myOrders';
 import { customerHeaders, getCustomer, getCustomerToken } from '../utils/customer';
 import { homeRestaurantId, homePath } from '../utils/entry';
+import { getOrderType, saveOrderType } from '../utils/orderType';
 
 // Separate Apple Pay button is off: Apple Pay inside the payment list is the
 // proven path (see Stripe history). Flip to true only after testing on an iPhone.
@@ -13,7 +14,8 @@ function Checkout() {
   const { cart, subtotal, tax, clearCart, itemCount, addItem, removeItem } = useCart();
   const navigate = useNavigate();
   // Walk-up pickup or dine-in (table not guaranteed) — no delivery
-  const [orderType, setOrderType] = useState('pickup');
+  const [orderType, setOrderTypeState] = useState(getOrderType);
+  const setOrderType = (t) => { setOrderTypeState(t); saveOrderType(t); };
   const saved = (() => { try { return { ...JSON.parse(localStorage.getItem('appthru_customer') || '{}'), ...(getCustomer() || {}) }; } catch { return {}; } })();
   const [name, setName] = useState(saved.name || '');
   const [phone, setPhone] = useState(saved.phone || '');
@@ -325,11 +327,11 @@ function Checkout() {
           <h2 className="v2-h"><span className="v2-step">1</span> How would you like it?</h2>
           <div className="v2-seg" role="radiogroup" aria-label="Order type">
             <button type="button" role="radio" aria-checked={orderType === 'pickup'} className={orderType === 'pickup' ? 'on' : ''} onClick={() => setOrderType('pickup')}>
-              <span className="t">🥡 Pickup</span>
+              <span className="t">Takeout</span>
               <span className="s">Walk up and grab it when it's ready</span>
             </button>
             <button type="button" role="radio" aria-checked={orderType === 'dinein'} className={orderType === 'dinein' ? 'on' : ''} onClick={() => setOrderType('dinein')}>
-              <span className="t">🍽️ Dine-in</span>
+              <span className="t">Dine-in</span>
               <span className="s">Enjoy it here at the restaurant</span>
             </button>
           </div>

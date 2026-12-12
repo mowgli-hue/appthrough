@@ -250,7 +250,8 @@ function Kiosk() {
     if (recogRef.current) { try { recogRef.current.stop(); } catch {} }
   }, []);
 
-  const startSession = useCallback(async () => {
+  const startSession = useCallback(async (type) => {
+    const orderType = type === 'dinein' ? 'dinein' : 'pickup';
     setScreen('ordering');
     setSensorStatus('detected');
     setMessages([]);
@@ -260,7 +261,7 @@ function Kiosk() {
       const res = await fetch('/api/agent/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ restaurantId }),
+        body: JSON.stringify({ restaurantId, orderType }),
       });
       const data = await res.json();
       setSessionId(data.sessionId);
@@ -382,6 +383,10 @@ function Kiosk() {
                 <span>🚶</span>
               </div>
               <h2>Walk up to order</h2>
+              <div className="kiosk-ordertype" onClick={e => e.stopPropagation()}>
+                <button type="button" onClick={() => startSession('dinein')}>Dine-in</button>
+                <button type="button" onClick={() => startSession('pickup')}>Takeout</button>
+              </div>
               <div className="kiosk-sensor-badge">
                 <span className="kiosk-sensor-dot" />
                 {sensorStatus === 'waiting' ? 'Sensor active' : 'Customer detected!'}
@@ -395,7 +400,7 @@ function Kiosk() {
               {/* Or order on your own phone */}
               <div className="kiosk-idle-qr" onClick={e => e.stopPropagation()}>
                 <QRCode value={`${window.location.origin}/restaurant/${restaurantId}`} size={110} />
-                <span>Or scan to order<br />on your phone</span>
+                <span>Or scan to order<br />on your phone<br /><b>Get the app: appthru.ca/app</b></span>
               </div>
 
               {/* Slide dots */}

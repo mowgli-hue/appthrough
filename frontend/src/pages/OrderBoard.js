@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import QRCode from '../components/QRCode';
 import { useParams } from 'react-router-dom';
 import { playNewOrderChime, autoUnlockOnFirstTap } from '../utils/alertSound';
 
@@ -70,6 +71,13 @@ function OrderBoard() {
               {o.name && <span className="board-name">{o.name}</span>}
             </div>
           ))}
+        </div>
+      </div>
+      <div className="board-app">
+        <QRCode value={`${window.location.origin}/app`} size={92} />
+        <div>
+          <strong>Skip the line next time</strong>
+          <span>Scan to get the app. Order ahead for dine-in or takeout and collect points.</span>
         </div>
       </div>
     </div>

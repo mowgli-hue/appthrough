@@ -676,7 +676,7 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .v2-rewards-claim { display: flex; flex-direction: column; gap: 6px; }
 .v2-rewards-claim select { width: 100%; height: 46px; border-radius: 12px; border: 1.5px solid #141414; background: #fff; font: inherit; font-weight: 700; font-size: .92rem; padding: 0 12px; color: #141414; }
 .v2-free { color: #067647; font-weight: 800; letter-spacing: .04em; }
-.v2-rewards-strip { max-width: 760px; margin: 10px auto 0; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; background: #fff8f2; border: 1.5px solid #f7c9a8; border-radius: 14px; font-size: .86rem; color: #4a453f; box-sizing: border-box; width: calc(100% - 32px); }
+.v2-rewards-strip { max-width: 732px; margin: 10px auto 0; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; background: #fff8f2; border: 1.5px solid #f7c9a8; border-radius: 14px; font-size: .86rem; color: #4a453f; box-sizing: border-box; width: calc(100% - 32px); }
 .v2-rewards-strip strong { color: #f26b1d; text-transform: uppercase; letter-spacing: .08em; font-size: .74rem; }
 
 .v2-plus { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #ecfdf3; color: #067647; font-weight: 800; font-size: .9rem; vertical-align: 1px; }
@@ -694,3 +694,26 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .sheet-incart-h { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #8a847c; }
 .sheet-incart-row { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: .92rem; }
 .sheet-incart-row button { border: 1.5px solid #e2dbd0; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 700; font-size: .8rem; color: #b42318; cursor: pointer; }
+
+/* Dine-in / Takeout choice at the top of the menu */
+.v2-ordertype { max-width: 732px; margin: 12px auto 0; padding: 4px; width: calc(100% - 28px); box-sizing: border-box; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #ede7de; border-radius: 16px; }
+.v2-ordertype button { border: 0; background: transparent; border-radius: 12px; min-height: 58px; padding: 8px 10px; font: inherit; color: #6b655d; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.v2-ordertype button strong { font-size: 1.02rem; font-weight: 800; }
+.v2-ordertype button span { font-size: .78rem; }
+.v2-ordertype button.on { background: #141414; color: #fff; box-shadow: 0 2px 6px rgba(20,20,20,.18); }
+/* Get-the-app banner (website only) */
+.v2-appbanner { max-width: 732px; margin: 10px auto 0; width: calc(100% - 28px); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #141414; color: #fff; border-radius: 16px; }
+.v2-appbanner img { width: 40px; height: 40px; border-radius: 10px; flex: 0 0 auto; }
+.v2-appbanner div { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.v2-appbanner strong { font-size: .95rem; }
+.v2-appbanner span { font-size: .8rem; color: rgba(255,255,255,.75); line-height: 1.3; }
+.v2-appbanner-btn { flex: 0 0 auto; background: #f26b1d; color: #fff; text-decoration: none; font-weight: 800; font-size: .86rem; padding: 10px 16px; border-radius: 999px; }
+.v2-appbanner-x { flex: 0 0 auto; border: 0; background: transparent; color: rgba(255,255,255,.6); font-size: 1.3rem; line-height: 1; cursor: pointer; padding: 4px; }
+/* In-store screens */
+.board-app { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 22px auto 0; padding: 14px 22px; max-width: 760px; background: #fff; color: #141414; border-radius: 18px; }
+.board-app div { display: flex; flex-direction: column; gap: 4px; }
+.board-app strong { font-size: 1.4rem; }
+.board-app span { font-size: 1rem; color: #4a453f; }
+.kiosk-ordertype { display: flex; gap: 14px; justify-content: center; margin: 14px 0 6px; }
+.kiosk-ordertype button { min-width: 170px; height: 64px; border-radius: 16px; border: 2px solid #fff; background: rgba(255,255,255,.12); color: #fff; font: inherit; font-size: 1.25rem; font-weight: 800; cursor: pointer; }
+.kiosk-ordertype button:active { background: #fff; color: #141414; }

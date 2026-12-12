@@ -947,6 +947,7 @@ app.post('/api/agent/session', (req, res) => {
   const sessionId = uuidv4();
   const opts = restaurantId ? { restaurantId } : {};
   const session = agent.getSession(sessionId, opts);
+  session.orderType = req.body && req.body.orderType === 'dinein' ? 'dinein' : 'pickup'; // chosen on the kiosk
   const { reply } = agent.handleTurn(session, '');
   if (llmAgent.available()) {
     // Give the LLM the greeting so the conversation has a consistent start
@@ -981,15 +982,15 @@ app.post('/api/agent/message', async (req, res) => {
   if (result.reply === '__PLACE_ORDER__') {
     const { subtotal, tax, serviceFee, total } = agent.summarize(session);
     const orderId = uuidv4();
-    const pickupCode = generatePickupCode(customer_name);
+    const pickupCode = generatePickupCode(session.name);
     db.prepare(`
       INSERT INTO orders (
         id, restaurant_id, items, subtotal, delivery_fee, tax, service_fee, total,
         delivery_address, order_type, pickup_code, customer_name, customer_phone, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pickup', ?, ?, ?, 'preparing')
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'preparing')
     `).run(
       orderId, session.restaurant.id, JSON.stringify(session.items),
-      subtotal, 0, tax, serviceFee, total, '', pickupCode,
+      subtotal, 0, tax, serviceFee, total, '', session.orderType === 'dinein' ? 'dinein' : 'pickup', pickupCode,
       session.name, session.phone,
     );
     session.stage = 'placed';

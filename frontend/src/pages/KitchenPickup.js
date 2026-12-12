@@ -221,7 +221,7 @@ function KitchenPickup() {
                   {order.customer_phone && <a href={`tel:${order.customer_phone}`} onClick={e => e.stopPropagation()}>{order.customer_phone}</a>}
                 </div>
                 <div className="rm-chips">
-                  <span className="rm-chip">{order.order_type === 'dinein' ? 'Dine-in' : 'Pickup'}</span>
+                  <span className="rm-chip">{order.order_type === 'dinein' ? 'Dine-in' : 'Takeout'}</span>
                   {order.source === 'phone' && <span className="rm-chip">Phone order</span>}
                   {isUnpaid(order)
                     ? <span className="rm-chip warn">Not paid · {payWord(order) === 'CASH' ? 'cash' : 'tap'}</span>
