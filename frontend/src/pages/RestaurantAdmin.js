@@ -16,6 +16,7 @@ function RestaurantAdmin() {
     drive_thru_enabled: true,
     accept_cash: true,
     processing_fee_payer: 'appthru',
+    delivery_time: '',
     appthru_fee_payer: 'restaurant',
     rewards_enabled: false,
     rewards_points: 30,
@@ -47,6 +48,7 @@ function RestaurantAdmin() {
           drive_thru_enabled: data.drive_thru_enabled !== 0,
           accept_cash: data.accept_cash !== 0,
           processing_fee_payer: data.processing_fee_payer === 'restaurant' ? 'restaurant' : 'appthru',
+          delivery_time: data.delivery_time || '',
           appthru_fee_payer: data.appthru_fee_payer === 'customer' ? 'customer' : 'restaurant',
           rewards_enabled: Boolean(data.rewards_enabled),
           rewards_points: data.rewards_points || 30,
@@ -132,6 +134,24 @@ function RestaurantAdmin() {
               </button>
               <span>{form.accept_cash ? 'Allowed' : 'Card only'}</span>
             </div>
+          </label>
+
+          <label className="admin-label">
+            Wait time shown to customers
+            <small>How long an order usually takes. Customers see this on your menu page before they order. Change it any time, for example when you get busy.</small>
+            <div className="admin-wait">
+              {['5-10 min', '10-15 min', '15-20 min', '20-30 min'].map(t => (
+                <button type="button" key={t} className={form.delivery_time === t ? 'on' : ''} onClick={() => update('delivery_time', t)}>{t}</button>
+              ))}
+            </div>
+            <input
+              type="text"
+              className="admin-select"
+              maxLength={30}
+              placeholder="Or type your own, e.g. 8-12 min"
+              value={form.delivery_time}
+              onChange={e => update('delivery_time', e.target.value)}
+            />
           </label>
 
           <label className="admin-label">

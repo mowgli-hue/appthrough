@@ -717,3 +717,7 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .kiosk-ordertype { display: flex; gap: 14px; justify-content: center; margin: 14px 0 6px; }
 .kiosk-ordertype button { min-width: 170px; height: 64px; border-radius: 16px; border: 2px solid #fff; background: rgba(255,255,255,.12); color: #fff; font: inherit; font-size: 1.25rem; font-weight: 800; cursor: pointer; }
 .kiosk-ordertype button:active { background: #fff; color: #141414; }
+
+.admin-wait { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.admin-wait button { border: 1.5px solid #e2dbd0; background: #fff; border-radius: 999px; padding: 9px 14px; font: inherit; font-weight: 700; font-size: .88rem; color: #141414; cursor: pointer; }
+.admin-wait button.on { background: #141414; border-color: #141414; color: #fff; }
