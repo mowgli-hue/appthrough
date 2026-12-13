@@ -94,48 +94,16 @@ function RestaurantAdmin() {
   }
 
   return (
-    <div className="admin-page">
-      <div className="admin-header">
-        <div>
-          <h1>Configure App-Thru</h1>
-          <p>{restaurant.name}</p>
-        </div>
-        <Link to={`/kiosk/${id}`} className="btn-primary" target="_blank">
-          Launch Kiosk →
-        </Link>
+    <div className="admin-page rs">
+      <div className="rs-head">
+        <h1>Settings</h1>
+        <p>{restaurant.name}</p>
       </div>
 
-      <div className="admin-grid">
-        <div className="admin-card">
-          <h3>General Settings</h3>
-
-          <label className="admin-label">
-            Walk-up Kiosk
-            <div className="admin-toggle-row">
-              <button
-                className={`admin-toggle ${form.drive_thru_enabled ? 'on' : ''}`}
-                onClick={() => update('drive_thru_enabled', !form.drive_thru_enabled)}
-              >
-                <span className="admin-toggle-knob" />
-              </button>
-              <span>{form.drive_thru_enabled ? 'Enabled' : 'Disabled'}</span>
-            </div>
-          </label>
-
-          <label className="admin-label">
-            Cash at pickup
-            <small>Let customers choose "Cash at pickup" in the app. Staff mark the order paid when they collect.</small>
-            <div className="admin-toggle-row">
-              <button
-                className={`admin-toggle ${form.accept_cash ? 'on' : ''}`}
-                onClick={() => update('accept_cash', !form.accept_cash)}
-              >
-                <span className="admin-toggle-knob" />
-              </button>
-              <span>{form.accept_cash ? 'Allowed' : 'Card only'}</span>
-            </div>
-          </label>
-
+      <div className="rs-stack">
+        <section className="admin-card">
+          <h3>Ordering</h3>
+          <p className="rs-sub">What customers see when they order.</p>
           <label className="admin-label">
             Wait time shown to customers
             <small>How long an order usually takes. Customers see this on your menu page before they order. Change it any time, for example when you get busy.</small>
@@ -155,33 +123,36 @@ function RestaurantAdmin() {
           </label>
 
           <label className="admin-label">
-            App-Thru fee on online orders
-            <small>Who pays App-Thru's per-order fee when a customer pays in the app. If you pay, customers see food and tax only: the fee comes off your payout for orders paid in the app, and is billed on the monthly Statement for app orders paid in cash at pickup. Orders your staff enter by phone have no fee.</small>
+            Cash at pickup
+            <small>Let customers choose "Cash at pickup" in the app. Staff mark the order paid when they collect.</small>
             <div className="admin-toggle-row">
               <button
-                className={`admin-toggle ${form.appthru_fee_payer === 'customer' ? 'on' : ''}`}
-                onClick={() => update('appthru_fee_payer', form.appthru_fee_payer === 'customer' ? 'restaurant' : 'customer')}
+                className={`admin-toggle ${form.accept_cash ? 'on' : ''}`}
+                onClick={() => update('accept_cash', !form.accept_cash)}
               >
                 <span className="admin-toggle-knob" />
               </button>
-              <span>{form.appthru_fee_payer === 'customer' ? 'Customer pays (added at checkout)' : 'Restaurant pays (deducted from payout)'}</span>
+              <span>{form.accept_cash ? 'Allowed' : 'Card only'}</span>
             </div>
           </label>
 
           <label className="admin-label">
-            Card processing fees (Stripe) on app orders
-            <small>Who absorbs Stripe's ~2.9% + $0.30 on online payments. Shows on the monthly Statement.</small>
-            <div className="admin-toggle-row">
-              <button
-                className={`admin-toggle ${form.processing_fee_payer === 'restaurant' ? 'on' : ''}`}
-                onClick={() => update('processing_fee_payer', form.processing_fee_payer === 'restaurant' ? 'appthru' : 'restaurant')}
-              >
-                <span className="admin-toggle-knob" />
-              </button>
-              <span>{form.processing_fee_payer === 'restaurant' ? 'Restaurant pays (deducted from payout)' : 'App-Thru pays'}</span>
-            </div>
+            Pickup instructions
+            <small>Shown to customers after they order (e.g. "Pick up at window #2")</small>
+            <textarea
+              className="admin-textarea"
+              placeholder="Pick up at the counter near the entrance"
+              value={form.pickup_instructions}
+              onChange={e => update('pickup_instructions', e.target.value)}
+              rows={2}
+            />
           </label>
 
+        </section>
+
+        <section className="admin-card">
+          <h3>Rewards</h3>
+          
           <label className="admin-label">
             Rewards
             <small>Customers earn 1 point for every $1 they spend (before tax). When they reach the points below they can add one free item to an order. You fund the free item; it appears on your monthly Statement.</small>
@@ -219,32 +190,46 @@ function RestaurantAdmin() {
             </>
           )}
 
+        </section>
+
+        <section className="admin-card">
+          <h3>Fees</h3>
+          
           <label className="admin-label">
-            Custom Greeting
-            <small>What the AI says when a customer walks up. Leave blank for default.</small>
-            <textarea
-              className="admin-textarea"
-              placeholder={`Welcome to ${restaurant.name}! How are you doing today?`}
-              value={form.greeting}
-              onChange={e => update('greeting', e.target.value)}
-              rows={3}
-            />
+            App-Thru fee on online orders
+            <small>Who pays App-Thru's per-order fee when a customer pays in the app. If you pay, customers see food and tax only: the fee comes off your payout for orders paid in the app, and is billed on the monthly Statement for app orders paid in cash at pickup. Orders your staff enter by phone have no fee.</small>
+            <div className="admin-toggle-row">
+              <button
+                className={`admin-toggle ${form.appthru_fee_payer === 'customer' ? 'on' : ''}`}
+                onClick={() => update('appthru_fee_payer', form.appthru_fee_payer === 'customer' ? 'restaurant' : 'customer')}
+              >
+                <span className="admin-toggle-knob" />
+              </button>
+              <span>{form.appthru_fee_payer === 'customer' ? 'Customer pays (added at checkout)' : 'Restaurant pays (deducted from payout)'}</span>
+            </div>
           </label>
 
           <label className="admin-label">
-            Pickup Instructions
-            <small>Shown to customers after they order (e.g. "Pick up at window #2")</small>
-            <textarea
-              className="admin-textarea"
-              placeholder="Pick up at the counter near the entrance"
-              value={form.pickup_instructions}
-              onChange={e => update('pickup_instructions', e.target.value)}
-              rows={2}
-            />
+            Card processing fees (Stripe) on app orders
+            <small>Who absorbs Stripe's ~2.9% + $0.30 on online payments. Shows on the monthly Statement.</small>
+            <div className="admin-toggle-row">
+              <button
+                className={`admin-toggle ${form.processing_fee_payer === 'restaurant' ? 'on' : ''}`}
+                onClick={() => update('processing_fee_payer', form.processing_fee_payer === 'restaurant' ? 'appthru' : 'restaurant')}
+              >
+                <span className="admin-toggle-knob" />
+              </button>
+              <span>{form.processing_fee_payer === 'restaurant' ? 'Restaurant pays (deducted from payout)' : 'App-Thru pays'}</span>
+            </div>
           </label>
 
+        </section>
+
+        <section className="admin-card">
+          <h3>Alerts and contact</h3>
+          <p className="rs-sub">Where new orders are sent, and the number customers call.</p>
           <label className="admin-label">
-            New-Order Text Alerts
+            New-order text alerts
             <small>We text this number every time an order comes in (owner or manager's mobile)</small>
             <input
               type="tel"
@@ -253,6 +238,19 @@ function RestaurantAdmin() {
               placeholder="+1 403 555 0123"
               value={form.notification_phone}
               onChange={e => update('notification_phone', e.target.value)}
+            />
+          </label>
+
+          <label className="admin-label">
+            New-order email alerts
+            <small>We also email this address every time an order comes in</small>
+            <input
+              type="email"
+              className="admin-textarea"
+              style={{ minHeight: 'auto', padding: '10px 14px' }}
+              placeholder="orders@yourrestaurant.com"
+              value={form.notification_email}
+              onChange={e => update('notification_email', e.target.value)}
             />
           </label>
 
@@ -269,30 +267,52 @@ function RestaurantAdmin() {
             />
           </label>
 
-          <label className="admin-label">
-            New-Order Email Alerts
-            <small>We also email this address every time an order comes in</small>
-            <input
-              type="email"
-              className="admin-textarea"
-              style={{ minHeight: 'auto', padding: '10px 14px' }}
-              placeholder="orders@yourrestaurant.com"
-              value={form.notification_email}
-              onChange={e => update('notification_email', e.target.value)}
-            />
-          </label>
+        </section>
 
+        <section className="admin-card">
+          <h3>Clover POS</h3>
+          <p className="rs-sub">Optional.</p>
           <div className="admin-clover">
-            <strong>Clover POS (optional)</strong>
-            <p className="admin-hint">Paid App-Thru orders appear on your Clover and print automatically. In your Clover dashboard: Account &amp; Setup → API tokens → create a token with Orders, Payments and Merchant access. Your Merchant ID is in the dashboard address bar after <code>/m/</code>.</p>
+                        <p className="admin-hint">Paid App-Thru orders appear on your Clover and print automatically. In your Clover dashboard: Account &amp; Setup → API tokens → create a token with Orders, Payments and Merchant access. Your Merchant ID is in the dashboard address bar after <code>/m/</code>.</p>
             <input className="admin-textarea" style={{ minHeight: 'auto', padding: '10px 14px' }} placeholder="Clover Merchant ID (e.g. 450SYFQ0RVPA1)" value={form.clover_mid} onChange={e => update('clover_mid', e.target.value)} />
             <input className="admin-textarea" style={{ minHeight: 'auto', padding: '10px 14px', marginTop: 8 }} type="password" placeholder="Clover API token" value={form.clover_token} onChange={e => update('clover_token', e.target.value)} />
             <button type="button" className="btn-secondary btn-sm" style={{ marginTop: 8 }} onClick={testClover}>Test connection</button>
             {cloverStatus && <p className={`admin-hint ${cloverStatus.ok ? 'ok' : cloverStatus.ok === false ? 'bad' : ''}`}>{cloverStatus.message}</p>}
           </div>
 
+        </section>
+
+        <section className="admin-card">
+          <h3>In-store screens</h3>
+          
           <label className="admin-label">
-            Agent Personality
+            Voice kiosk
+            <small>Lets customers order by voice on a tablet in the store.</small>
+            <div className="admin-toggle-row">
+              <button
+                className={`admin-toggle ${form.drive_thru_enabled ? 'on' : ''}`}
+                onClick={() => update('drive_thru_enabled', !form.drive_thru_enabled)}
+              >
+                <span className="admin-toggle-knob" />
+              </button>
+              <span>{form.drive_thru_enabled ? 'Enabled' : 'Disabled'}</span>
+            </div>
+          </label>
+
+          <label className="admin-label">
+            Kiosk greeting
+            <small>What the kiosk says when a customer walks up. Leave blank for the default.</small>
+            <textarea
+              className="admin-textarea"
+              placeholder={`Welcome to ${restaurant.name}! How are you doing today?`}
+              value={form.greeting}
+              onChange={e => update('greeting', e.target.value)}
+              rows={3}
+            />
+          </label>
+
+          <label className="admin-label">
+            Kiosk voice style
             <select
               className="admin-select"
               value={form.agent_voice}
@@ -304,60 +324,21 @@ function RestaurantAdmin() {
               <option value="enthusiastic">Enthusiastic</option>
             </select>
           </label>
-        </div>
 
-        <div className="admin-card">
-          <h3>Kiosk Preview</h3>
-          <div className="admin-preview">
-            <div className="admin-preview-screen">
-              <div className="admin-preview-idle">
-                <span className="admin-preview-icon">🚶</span>
-                <strong>{restaurant.name}</strong>
-                <span>Walk up to order</span>
-                <small className="admin-preview-sensor">
-                  <span className="kiosk-sensor-dot" /> Sensor active
-                </small>
-              </div>
-            </div>
-            <p className="admin-preview-hint">
-              Deploy this on a tablet outside your restaurant.
-              Customers walk up, the camera sensor detects them,
-              and the AI takes their order by voice.
-            </p>
+          <div className="rs-links">
+            <Link to={`/kiosk/${id}`} target="_blank" className="rs-link"><strong>Kiosk screen</strong><small>Voice ordering on a tablet</small></Link>
+            <Link to={`/board/${id}`} target="_blank" className="rs-link"><strong>Order status board</strong><small>For a TV in the store</small></Link>
+            <Link to={`/setup/${id}`} className="rs-link"><strong>QR signs</strong><small>Print for counter and tables</small></Link>
           </div>
+        </section>
 
-          <h3 style={{ marginTop: '1.5rem' }}>Quick Links</h3>
-          <div className="admin-links">
-            <Link to={`/kiosk/${id}`} target="_blank" className="admin-link-card">
-              <span>📺</span>
-              <div>
-                <strong>Kiosk Screen</strong>
-                <small>/kiosk/{id}</small>
-              </div>
-            </Link>
-            <Link to="/kitchen" className="admin-link-card">
-              <span>🍳</span>
-              <div>
-                <strong>Kitchen Queue</strong>
-                <small>Mark orders ready</small>
-              </div>
-            </Link>
-            <Link to="/orders" className="admin-link-card">
-              <span>📋</span>
-              <div>
-                <strong>All Orders</strong>
-                <small>Order history</small>
-              </div>
-            </Link>
-          </div>
-        </div>
       </div>
 
       <div className="admin-save-bar">
         <button className="btn-primary" onClick={handleSave} disabled={saving}>
-          {saving ? 'Saving...' : 'Save Configuration'}
+          {saving ? 'Saving…' : 'Save changes'}
         </button>
-        {saved && <span className="admin-saved">Saved!</span>}
+        {saved && <span className="admin-saved">Saved</span>}
         {saveError && <span style={{ color: '#e53e3e', marginLeft: 12 }}>{saveError}</span>}
       </div>
     </div>

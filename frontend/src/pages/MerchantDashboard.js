@@ -175,7 +175,7 @@ function MerchantDashboard() {
   }, {});
 
   return (
-    <div className="portal-page">
+    <div className="portal-page rs">
       {/* Header */}
       <div className="portal-header">
         <div className="portal-title">
@@ -187,10 +187,10 @@ function MerchantDashboard() {
             setSoundOn(v => { const n = !v; localStorage.setItem('appthru_sound', n ? 'on' : 'off'); if (n) playNewOrderChime(1); return n; });
             window.Notification?.requestPermission?.();
           }}>
-            {soundOn ? '🔔 Sound on' : '🔕 Enable sound'}
+            {soundOn ? 'Sound on' : 'Sound off'}
           </button>
-          <button className="po-open-btn" onClick={() => setPhoneOpen(true)}>📞 + Phone order</button>
-          <Link to={`/admin/${id}`} className="btn-secondary btn-sm">⚙️ Settings</Link>
+          <button className="po-open-btn" onClick={() => setPhoneOpen(true)}>+ Phone order</button>
+          <Link to={`/admin/${id}`} className="btn-secondary btn-sm">Settings</Link>
         </div>
       </div>
 
@@ -231,7 +231,7 @@ function MerchantDashboard() {
       {tab === 'orders' && (
         orders.length === 0 ? (
           <div className="portal-empty">
-            <span>🧑‍🍳</span>
+            
             <h3>No orders in the queue</h3>
             <p>New orders appear here instantly{soundOn ? ' with a ring' : ' — enable sound above to hear them'}.</p>
           </div>
@@ -245,14 +245,14 @@ function MerchantDashboard() {
               >
                 {newIds.has(o.id) && <div className="kitchen-new-badge">NEW ORDER — tap to stop ringing</div>}
                 <div className="po-top">
-                  <span className="po-code">{o.pickup_code}{o.order_type === 'dinein' && <span className="dinein-badge">DINE-IN</span>}{o.source === 'phone' && <span className="phone-badge">📞 PHONE</span>}{o.pay_method === 'cash' && <span className="cash-badge">💵 CASH</span>}</span>
+                  <span className="po-code">{o.pickup_code}{o.order_type === 'dinein' && <span className="dinein-badge">DINE-IN</span>}{o.source === 'phone' && <span className="phone-badge">PHONE</span>}{o.pay_method === 'cash' && <span className="cash-badge">CASH</span>}</span>
                   <span className={`po-time ${o.status === 'preparing' && minutesSince(o.created_at) > 45 ? 'kitchen-time-late' : ''}`}>{timeAgo(o.created_at)}</span>
                 </div>
                 <div className="po-customer">{o.customer_name || 'Guest'} · {o.customer_phone}</div>
-                {o.note && <div className="order-note">📝 {o.note}</div>}
+                {o.note && <div className="order-note">Note: {o.note}</div>}
                 {isUnpaid(o) && (
                   <div className="unpaid-bar" onClick={e => e.stopPropagation()}>
-                    <span>{o.pay_method === 'cash' ? '💵' : '💳'} NOT PAID · ${Number(o.total).toFixed(2)} · collect {payWord(o)} at pickup</span>
+                    <span>NOT PAID · ${Number(o.total).toFixed(2)} · collect {payWord(o)} at pickup</span>
                     <button onClick={() => markPaid(o.id, o.pay_method === 'cash' ? 'cash' : 'tap')}>Mark paid</button>
                   </div>
                 )}
@@ -263,11 +263,11 @@ function MerchantDashboard() {
                 <div className="po-bottom">
                   <span className="po-total">${Number(o.total).toFixed(2)}</span>
                   {o.status === 'preparing' && minutesSince(o.created_at) <= 45 && (
-                    <button className="btn-primary" onClick={() => updateStatus(o.id, 'ready')}>✓ Ready — text customer</button>
+                    <button className="btn-primary" onClick={() => updateStatus(o.id, 'ready')}>Ready · text customer</button>
                   )}
                   {o.status === 'preparing' && minutesSince(o.created_at) > 45 && (
                     <span className="po-old-actions">
-                      <button className="btn-primary" onClick={(e) => { e.stopPropagation(); updateStatus(o.id, 'picked_up'); }}>✓ Done — remove (no text)</button>
+                      <button className="btn-primary" onClick={(e) => { e.stopPropagation(); updateStatus(o.id, 'picked_up'); }}>Done · remove (no text)</button>
                       <button className="btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); updateStatus(o.id, 'ready'); }}>Text ready</button>
                     </span>
                   )}
@@ -296,7 +296,7 @@ function MerchantDashboard() {
                 <span className="history-code">{o.pickup_code}</span>
                 <span className="history-name">{o.customer_name || '—'}</span>
                 {o.order_type === 'dinein' && <span className="dinein-badge">DINE-IN</span>}
-                {o.source === 'phone' && <span className="phone-badge">📞 PHONE</span>}
+                {o.source === 'phone' && <span className="phone-badge">PHONE</span>}
                 <span className={`history-status hs-${o.status}`}>{o.status.replace('_',' ')}</span>
                 <span className="history-total">${Number(o.total).toFixed(2)}</span>
               </div>
@@ -304,7 +304,7 @@ function MerchantDashboard() {
                 <span>{(o.items || []).map(i => `${i.quantity}× ${i.name}`).join(', ')}</span>
                 <span className="history-time">{timeAgo(o.created_at)}</span>
               </div>
-              {o.note && <div className="history-note">📝 {o.note}</div>}
+              {o.note && <div className="history-note">Note: {o.note}</div>}
             </div>
           ))}
         </div>
@@ -344,7 +344,7 @@ function MerchantDashboard() {
 
               <div className="stmt-grid">
                 <div className="insight-card">
-                  <h3>💳 Online orders <small>paid in the app · App-Thru collected</small></h3>
+                  <h3>Online orders <small>paid in the app · App-Thru collected</small></h3>
                   <div className="insight-rows">
                     <div className="insight-row"><span>Orders</span><strong>{stmt.online.count}</strong></div>
                     <div className="insight-row"><span>Food</span><strong>{money(stmt.online.food)}</strong></div>
@@ -357,7 +357,7 @@ function MerchantDashboard() {
                   </div>
                 </div>
                 <div className="insight-card">
-                  <h3>🏪 In-store orders <small>tap / cash at the counter · you collected</small></h3>
+                  <h3>In-store orders <small>tap / cash at the counter · you collected</small></h3>
                   <div className="insight-rows">
                     <div className="insight-row"><span>Orders</span><strong>{stmt.instore.count}</strong></div>
                     <div className="insight-row"><span>Food</span><strong>{money(stmt.instore.food)}</strong></div>
@@ -402,7 +402,7 @@ function MerchantDashboard() {
               <div className="insight-rows">
                 {stats.topItems.map((t, i) => (
                   <div className="insight-row" key={t.name}>
-                    <span>{['🥇','🥈','🥉','4.','5.'][i]} {t.name}</span>
+                    <span>{i + 1}. {t.name}</span>
                     <strong>{t.qty} sold</strong>
                   </div>
                 ))}
@@ -412,10 +412,10 @@ function MerchantDashboard() {
           <div className="insight-card">
             <h3>Your links</h3>
             <div className="insight-rows">
-              <div className="insight-row"><span>📺 Kiosk screen</span><Link to={`/kiosk/${id}`} target="_blank" className="btn-secondary btn-sm">Open</Link></div>
-              <div className="insight-row"><span>🍳 Kitchen tablet</span><Link to="/kitchen" target="_blank" className="btn-secondary btn-sm">Open</Link></div>
-              <div className="insight-row"><span>🖨️ QR signs</span><Link to={`/setup/${id}`} className="btn-secondary btn-sm">Print</Link></div>
-              <div className="insight-row"><span>📒 Accounting export (CSV)</span>
+              <div className="insight-row"><span>Kiosk screen</span><Link to={`/kiosk/${id}`} target="_blank" className="btn-secondary btn-sm">Open</Link></div>
+              <div className="insight-row"><span>Kitchen tablet</span><Link to="/kitchen" target="_blank" className="btn-secondary btn-sm">Open</Link></div>
+              <div className="insight-row"><span>QR signs</span><Link to={`/setup/${id}`} className="btn-secondary btn-sm">Print</Link></div>
+              <div className="insight-row"><span>Accounting export (CSV)</span>
                 <button className="btn-secondary btn-sm" onClick={async () => {
                   const r = await fetch(`/api/merchants/${id}/orders.csv`, { headers: { ...authHeaders() } });
                   const blob = await r.blob();
