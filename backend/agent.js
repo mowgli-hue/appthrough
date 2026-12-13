@@ -170,9 +170,16 @@ const TAX_RATE = Math.max(0, parseFloat(process.env.TAX_RATE ?? '0.05') || 0);
 function summarize(session) {
   const subtotal = session.items.reduce((s, i) => s + i.price * i.quantity, 0);
   const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
-  const serviceFee = APPTHRU_FEE;
+  // The customer only pays the App-Thru fee if this restaurant passes it on;
+  // by default the restaurant pays it (same as app and website orders)
+  let payer = 'restaurant';
+  try {
+    const row = session.restaurant && db.prepare('SELECT appthru_fee_payer FROM restaurants WHERE id = ?').get(session.restaurant.id);
+    if (row && row.appthru_fee_payer === 'customer') payer = 'customer';
+  } catch {}
+  const serviceFee = payer === 'customer' ? APPTHRU_FEE : 0;
   const total = Math.round((subtotal + tax + serviceFee) * 100) / 100;
-  return { subtotal, tax, serviceFee, total };
+  return { subtotal, tax, serviceFee, total, platformFee: payer === 'customer' ? 0 : APPTHRU_FEE };
 }
 
 function readBackOrder(session) {

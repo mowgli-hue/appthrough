@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Icon from './Icon';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { isNativeApp } from '../utils/customer';
@@ -29,7 +30,7 @@ function Navbar({ onCartClick }) {
         </Link>
 
         <form className="navbar-search" onSubmit={handleSearch} style={direct ? { visibility: 'hidden' } : undefined}>
-          <span className="search-icon">🔍</span>
+          <span className="search-icon"><Icon name="search" size={18} /></span>
           <input
             type="text"
             placeholder="Search for food, restaurants..."
@@ -41,9 +42,9 @@ function Navbar({ onCartClick }) {
         <div className="navbar-actions">
           {isHome && !isNativeApp() && <Link to="/register" className="nav-link nav-link-register">List Your Restaurant</Link>}
           <Link to="/orders" className="nav-link">Orders</Link>
-          {isNativeApp() && <Link to="/account" className="nav-link nav-account" aria-label="Account">👤</Link>}
+          {isNativeApp() && <Link to="/account" className="nav-link nav-account" aria-label="Account"><Icon name="user" size={22} /></Link>}
           <button className="cart-button" onClick={onCartClick}>
-            <span className="cart-icon">🛒</span>
+            <span className="cart-icon"><Icon name="cart" size={22} /></span>
             {itemCount > 0 && <span className="cart-badge">{itemCount}</span>}
           </button>
         </div>

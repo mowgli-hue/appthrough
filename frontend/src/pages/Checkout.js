@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import Icon from '../components/Icon';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { rememberOrder } from '../utils/myOrders';
@@ -206,7 +207,7 @@ function Checkout() {
     return (
       <div className="checkout-page">
         <div className="checkout-empty">
-          <span>🛒</span>
+          <span><Icon name="cart" size={44} /></span>
           <h2>Your cart is empty</h2>
           <button onClick={() => navigate(homePath())}>{homeRestaurantId() ? 'Back to the menu' : 'Browse Restaurants'}</button>
         </div>
@@ -424,11 +425,11 @@ function Checkout() {
             {acceptCash && (
               <div className="v2-seg v2-payseg" role="radiogroup" aria-label="Payment method">
                 <button type="button" role="radio" aria-checked={payMethod === 'card'} className={payMethod === 'card' ? 'on' : ''} onClick={() => setPayMethod('card')}>
-                  <span className="t">💳 Pay now</span>
+                  <span className="t">Pay now</span>
                   <span className="s">Card, Apple Pay, Link</span>
                 </button>
                 <button type="button" role="radio" aria-checked={payMethod === 'cash'} className={payMethod === 'cash' ? 'on' : ''} onClick={() => setPayMethod('cash')}>
-                  <span className="t">💵 Cash at pickup</span>
+                  <span className="t">Cash at pickup</span>
                   <span className="s">{customerFee > 0 ? `Pay at the counter · no $${customerFee.toFixed(2)} fee` : 'Pay at the counter'}</span>
                 </button>
               </div>
@@ -442,13 +443,13 @@ function Checkout() {
               {expressReady && <div className="pay-divider"><span>or pay with card</span></div>}
             </div>
             <div className="v2-tip">
-              <span>⚡</span>
+              <span><Icon name="bolt" size={18} /></span>
               <span>{getCustomerToken()
                 ? <><strong>Save your card</strong> with the checkbox below — next time it's one tap.</>
                 : <><strong>Tip:</strong> sign in or choose <strong>Link</strong> to save your card for next time.</>}</span>
             </div>
             <div className="card-element-box" ref={payMountRef} />
-            <div className="v2-secure">🔒 Payments secured by Stripe · App-Thru never sees your card</div>
+            <div className="v2-secure"><Icon name="lock" size={14} /> Payments secured by Stripe · App-Thru never sees your card</div>
             </div>
           </section>
         )}

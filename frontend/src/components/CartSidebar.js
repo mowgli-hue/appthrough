@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Icon from './Icon';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 
@@ -25,19 +26,19 @@ function CartSidebar({ isOpen, onClose }) {
       <div className={`cart-sidebar ${isOpen ? 'open' : ''}`}>
         <div className="cart-header">
           <h2>Your Cart</h2>
-          <button className="close-btn" onClick={onClose}>✕</button>
+          <button className="close-btn" onClick={onClose}>×</button>
         </div>
 
         {itemCount === 0 ? (
           <div className="cart-empty">
-            <span className="empty-icon">🛒</span>
+            <span className="empty-icon"><Icon name="cart" size={44} /></span>
             <p>Your cart is empty</p>
             <p className="empty-subtitle">Tap the green + on any item to start your order</p>
           </div>
         ) : (
           <>
             <div className="cart-restaurant">
-              <span>📍</span> {cart.restaurantName}
+              <Icon name="pin" size={16} /> {cart.restaurantName}
             </div>
             <div className="cart-items">
               {cart.items.map((item) => (

@@ -50,8 +50,8 @@ async function notifyOrderPlaced(order) {
   await sendSMS(
     order.customer_phone,
     order.cash
-      ? `🧾 App-Thru: Hi ${order.customer_name || 'there'}! Your order at ${order.restaurant_name} is confirmed. Pickup code: ${order.pickup_code}. Please pay $${Number(order.total).toFixed(2)} in cash at pickup. We'll text you when it's ready!`
-      : `🧾 App-Thru: Hi ${order.customer_name || 'there'}! Your order at ${order.restaurant_name} is confirmed. Pickup code: ${order.pickup_code}. We'll text you when it's ready!`
+      ? `App-Thru: Hi ${order.customer_name || 'there'}! Your order at ${order.restaurant_name} is confirmed. Pickup code: ${order.pickup_code}. Please pay $${Number(order.total).toFixed(2)} in cash at pickup. We'll text you when it's ready!`
+      : `App-Thru: Hi ${order.customer_name || 'there'}! Your order at ${order.restaurant_name} is confirmed. Pickup code: ${order.pickup_code}. We'll text you when it's ready!`
   );
 }
 
@@ -61,8 +61,8 @@ async function notifyPhoneOrderPlaced(order) {
   await sendSMS(
     order.customer_phone,
     order.payLink
-      ? `🧾 ${order.restaurant_name}: Hi ${order.customer_name || 'there'}, we got your phone order. Pickup code: ${order.pickup_code}. Pay $${Number(order.total).toFixed(2)} securely here: ${base}/pay/${order.id} (or tap your card when you pick up).`
-      : `🧾 ${order.restaurant_name}: Hi ${order.customer_name || 'there'}, we got your phone order. Pickup code: ${order.pickup_code}. Total $${Number(order.total).toFixed(2)} - pay by ${order.cash ? 'cash' : 'tap'} when you pick up. Track it: ${base}/order/${order.id}`
+      ? `${order.restaurant_name}: Hi ${order.customer_name || 'there'}, we got your phone order. Pickup code: ${order.pickup_code}. Pay $${Number(order.total).toFixed(2)} securely here: ${base}/pay/${order.id} (or tap your card when you pick up).`
+      : `${order.restaurant_name}: Hi ${order.customer_name || 'there'}, we got your phone order. Pickup code: ${order.pickup_code}. Total $${Number(order.total).toFixed(2)} - pay by ${order.cash ? 'cash' : 'tap'} when you pick up. Track it: ${base}/order/${order.id}`
   );
 }
 
@@ -76,7 +76,7 @@ async function notifyOrderReady(order) {
   if (!order.customer_phone) return;
   await sendSMS(
     order.customer_phone,
-    `🛎️ App-Thru: Your order is READY! Walk up to ${order.restaurant_name} and show code: ${order.pickup_code}. Enjoy your meal!${rewardsLine(order.rewards)}`
+    `App-Thru: Your order is READY! Walk up to ${order.restaurant_name} and show code: ${order.pickup_code}. Enjoy your meal!${rewardsLine(order.rewards)}`
   );
 }
 
@@ -87,20 +87,23 @@ async function sendReceipt(order) {
     .join(', ');
   await sendSMS(
     order.customer_phone,
-    `📋 App-Thru Receipt\n${order.restaurant_name}\n${items}\nTotal: $${order.total.toFixed(2)}\nPickup code: ${order.pickup_code}\nThank you!`
+    `App-Thru Receipt\n${order.restaurant_name}\n${items}\nTotal: $${order.total.toFixed(2)}\nPickup code: ${order.pickup_code}\nThank you!`
   );
 }
 
 // Text the RESTAURANT when a new order comes in (set notification_phone in admin)
 async function notifyRestaurantNewOrder(order, notificationPhone) {
   if (!notificationPhone) return;
-  const items = (typeof order.items === 'string' ? JSON.parse(order.items) : order.items)
-    .map(i => `${i.quantity}x ${i.name}`)
-    .join(', ');
-  const noteTxt = order.note ? ` — 📝 "${order.note}"` : '';
+  let items;
+  try {
+    items = (typeof order.items === 'string' ? JSON.parse(order.items) : order.items)
+      .map(i => `${i.quantity}x ${i.name}`)
+      .join(', ');
+  } catch { items = String(order.items || ''); } // e.g. a plain "CANCELLED by customer" line
+  const noteTxt = order.note ? ` — Note: "${order.note}"` : '';
   await sendSMS(
     notificationPhone,
-    `🔔 ${order.location_name ? order.location_name + ' — ' : ''}NEW ORDER ${order.pickup_code || ''} — ${items} — $${Number(order.total).toFixed(2)} — ${order.customer_name || 'Guest'}${noteTxt}`
+    `${order.location_name ? order.location_name + ' — ' : ''}NEW ORDER ${order.pickup_code || ''} — ${items} — $${Number(order.total).toFixed(2)} — ${order.customer_name || 'Guest'}${noteTxt}`
   );
 }
 

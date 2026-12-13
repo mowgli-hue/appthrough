@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Icon from './Icon';
 import { useCart } from '../context/CartContext';
 import { customerHeaders, getCustomerToken } from '../utils/customer';
 
@@ -233,7 +234,7 @@ export default function SayItBar({ restaurant }) {
         {!busy && text && <button type="button" className="sayit-x" onClick={() => { setText(''); setDraft(null); lastSent.current = ''; }} aria-label="Clear">×</button>}
         {canSpeak && (
           <button type="button" className={`sayit-mic ${listening ? 'on' : ''}`} onClick={listening ? stopListening : startListening} aria-label={listening ? 'Stop' : 'Speak your order'}>
-            {listening ? '■' : '🎤'}
+            {listening ? '■' : <Icon name="mic" size={18} />}
           </button>
         )}
       </div>
@@ -295,7 +296,7 @@ export default function SayItBar({ restaurant }) {
             </div>
           ))}
 
-          {draft.note && <div className="sayit-note">📝 {draft.note}</div>}
+          {draft.note && <div className="sayit-note"><b>Note:</b> {draft.note}</div>}
 
           {draft.items.length > 0 && (
             <button type="button" className="sayit-add" onClick={addAll} disabled={added}>

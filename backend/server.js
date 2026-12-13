@@ -980,7 +980,7 @@ app.post('/api/agent/message', async (req, res) => {
 
   // Special sentinel: agent wants to actually place the order now.
   if (result.reply === '__PLACE_ORDER__') {
-    const { subtotal, tax, serviceFee, total } = agent.summarize(session);
+    const { subtotal, tax, serviceFee, total, platformFee } = agent.summarize(session);
     const orderId = uuidv4();
     const pickupCode = generatePickupCode(session.name);
     db.prepare(`
@@ -993,6 +993,7 @@ app.post('/api/agent/message', async (req, res) => {
       subtotal, 0, tax, serviceFee, total, '', session.orderType === 'dinein' ? 'dinein' : 'pickup', pickupCode,
       session.name, session.phone,
     );
+    if (platformFee > 0) db.prepare('UPDATE orders SET platform_fee = ? WHERE id = ?').run(platformFee, orderId);
     session.stage = 'placed';
     session.orderId = orderId;
     session.pickupCode = pickupCode;

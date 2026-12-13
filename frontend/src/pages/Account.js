@@ -165,7 +165,7 @@ export function AccountPage() {
     <div className="account-page">
       <div className="profile-card">
         <div className="profile-avatar">
-          {customer?.avatar ? <img src={customer.avatar} alt="" referrerPolicy="no-referrer" /> : <span>{ini || '🙂'}</span>}
+          {customer?.avatar ? <img src={customer.avatar} alt="" referrerPolicy="no-referrer" /> : <span>{ini || 'G'}</span>}
         </div>
         <div className="profile-info">
           <h1>{customer?.name}</h1>
@@ -178,7 +178,7 @@ export function AccountPage() {
 
       {welcome && !customer?.phone && (
         <div className="profile-welcome">
-          <strong>One last thing 👋</strong>
+          <strong>One last thing</strong>
           <span>Add your mobile number so we can text you the moment your order is ready.</span>
         </div>
       )}

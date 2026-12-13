@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Icon from '../components/Icon';
 import { useSearchParams, Link } from 'react-router-dom';
 
 function Search() {
@@ -41,7 +42,7 @@ function Search() {
                 <img src={r.image} alt={r.name} />
                 <div>
                   <h3>{r.name}</h3>
-                  <p>⭐ {r.rating} · {r.cuisine} · {r.delivery_time}</p>
+                  <p>{r.cuisine} · {r.delivery_time}</p>
                 </div>
               </Link>
             ))}
@@ -72,7 +73,7 @@ function Search() {
 
       {restaurants.length === 0 && results.length === 0 && (
         <div className="no-results">
-          <span className="no-results-icon">🔍</span>
+          <span className="no-results-icon"><Icon name="search" size={40} /></span>
           <h2>No results found</h2>
           <p>Try searching for something else</p>
         </div>

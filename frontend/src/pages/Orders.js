@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Icon from '../components/Icon';
 import { formatDate } from '../utils/time';
 import { myOrderIds } from '../utils/myOrders';
 import { getCustomerToken, customerHeaders } from '../utils/customer';
@@ -37,7 +38,7 @@ function Orders() {
         <h1>Your orders</h1>
         {orders.length === 0 ? (
           <div className="v2-empty">
-            <div className="ic">🧾</div>
+            <div className="ic"><Icon name="receipt" size={44} /></div>
             <h2>No orders yet</h2>
             <p>When you order, it'll show up here so you can track it.</p>
             <Link to={homePath()} className="v2-btn">Find something good</Link>

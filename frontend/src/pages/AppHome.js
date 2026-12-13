@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import Icon from '../components/Icon';
 import { Link, useNavigate } from 'react-router-dom';
 import { getCustomer } from '../utils/customer';
 
-const initials = (n) => String(n || '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '🙂';
+const initials = (n) => String(n || '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'G';
 
 // App home: a calm, walk-up first layout — big location cards, no clutter.
 export default function AppHome() {
@@ -35,7 +36,7 @@ export default function AppHome() {
     <div className="ah">
       <header className="ah-top">
         <div>
-          <p className="ah-greet">{greet}{first ? `, ${first}` : ''} 👋</p>
+          <p className="ah-greet">{greet}{first ? `, ${first}` : ''}</p>
           <h1 className="ah-title">What are we grabbing?</h1>
         </div>
         <Link to="/account" className="ah-avatar" aria-label="Your profile">
@@ -67,7 +68,7 @@ export default function AppHome() {
 
       {restaurants && !shown.length && (
         <div className="ah-empty">
-          <div className="ah-empty-icon">🍽️</div>
+          <div className="ah-empty-icon"><Icon name="plate" size={44} /></div>
           <p>{q ? 'No places match that search.' : 'No restaurants are taking orders yet — check back soon.'}</p>
         </div>
       )}
@@ -77,7 +78,7 @@ export default function AppHome() {
           <Link key={r.id} to={`/restaurant/${r.id}`} className="ah-card">
             <div className="ah-photo" style={r.image ? { backgroundImage: `url(${r.image})` } : undefined}>
               <span className="ah-pill ah-pill-live"><i /> Taking orders</span>
-              <span className="ah-pill ah-pill-time">⏱ {r.delivery_time || '15–25 min'}</span>
+              <span className="ah-pill ah-pill-time"><Icon name="clock" size={13} /> {r.delivery_time || '15–25 min'}</span>
             </div>
             <div className="ah-body">
               <div className="ah-row">

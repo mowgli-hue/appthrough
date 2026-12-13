@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import Icon from '../components/Icon';
 import { useParams, useNavigate } from 'react-router-dom';
 import MenuItem from '../components/MenuItem';
 import SayItBar from '../components/SayItBar';
@@ -59,7 +60,7 @@ function Restaurant() {
   if (!restaurant) {
     return (
       <div className="v2"><div className="v2-empty">
-        <div className="ic">🍽️</div>
+        <div className="ic"><Icon name="plate" size={44} /></div>
         <h2>This place isn't taking orders</h2>
         <p>It may have closed or moved. Pick another spot.</p>
         <button className="v2-btn" onClick={() => navigate(homePath())}>{homeRestaurantId() && homeRestaurantId() !== id ? 'Back to the menu' : 'See places'}</button>
@@ -115,7 +116,7 @@ function Restaurant() {
           )}
           <div className="v2-rest-pills">
             <span className="v2-pill ok">● Taking orders</span>
-            <span className="v2-pill">⏱ {restaurant.delivery_time || '15–25 min'}</span>
+            <span className="v2-pill"><Icon name="clock" size={14} /> {restaurant.delivery_time || '15–25 min'}</span>
           </div>
         </div>
       </div>

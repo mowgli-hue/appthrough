@@ -53,7 +53,7 @@ function OrderBoard() {
       </div>
       <div className="board-columns">
         <div className="board-col">
-          <h2 className="board-col-title">👨‍🍳 Preparing</h2>
+          <h2 className="board-col-title">Preparing</h2>
           {preparing.length === 0 && <p className="board-empty">—</p>}
           {preparing.map(o => (
             <div key={o.code} className="board-card">
@@ -63,7 +63,7 @@ function OrderBoard() {
           ))}
         </div>
         <div className="board-col board-col-ready">
-          <h2 className="board-col-title">✅ Ready — pick up!</h2>
+          <h2 className="board-col-title">Ready: pick up</h2>
           {ready.length === 0 && <p className="board-empty">—</p>}
           {ready.map(o => (
             <div key={o.code} className="board-card board-card-ready">

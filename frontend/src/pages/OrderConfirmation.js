@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import Icon from '../components/Icon';
 import { rememberOrder } from '../utils/myOrders';
 import { useParams, Link } from 'react-router-dom';
 import GetAppCard from '../components/GetApp';
@@ -6,9 +7,9 @@ import { isNativeApp } from '../utils/customer';
 import { homePath } from '../utils/entry';
 
 const PICKUP_STEPS = [
-  { key: 'preparing', label: 'Preparing your order', icon: '👨‍🍳' },
-  { key: 'ready', label: 'Ready for pickup!', icon: '🛎️' },
-  { key: 'picked_up', label: 'Picked up', icon: '✅' },
+  { key: 'preparing', label: 'Preparing your order', icon: 'flame' },
+  { key: 'ready', label: 'Ready for pickup!', icon: 'bell' },
+  { key: 'picked_up', label: 'Picked up', icon: 'check' },
 ];
 
 function OrderConfirmation() {
@@ -65,7 +66,7 @@ function OrderConfirmation() {
           // Browser notification
           if ('Notification' in window && Notification.permission === 'granted') {
             try {
-              new Notification('Your order is ready! 🛎️', {
+              new Notification('Your order is ready!', {
                 body: `${data.restaurant_name} — walk up and show code ${data.pickup_code}`,
                 tag: `order-${data.id}`,
               });
@@ -105,7 +106,7 @@ function OrderConfirmation() {
   if (!order) {
     return (
       <div className="v2"><div className="v2-empty">
-        <div className="ic">🧾</div><h2>Order not found</h2>
+        <div className="ic"><Icon name="receipt" size={44} /></div><h2>Order not found</h2>
         <p>Check the link in your text message.</p>
         <Link to={homePath()} className="v2-btn">Go home</Link>
       </div></div>
@@ -143,7 +144,7 @@ function OrderConfirmation() {
     : st === 'picked_up' ? 'Thanks for ordering with App-Thru.'
     : st === 'cancelled' ? 'Your payment has been refunded in full.'
     : `${order.restaurant_name} is preparing it now. We'll text you when it's ready.`;
-  const icon = st === 'ready' ? '🛎️' : st === 'picked_up' ? '✅' : st === 'cancelled' ? '↩︎' : '👨‍🍳';
+  const icon = <Icon size={30} name={st === 'ready' ? 'bell' : st === 'picked_up' ? 'check' : st === 'cancelled' ? 'undo' : 'flame'} />;
   const code = String(order.pickup_code || '');
   const [codeA, codeB] = code.includes('-') ? code.split('-') : [code, ''];
 
@@ -192,7 +193,7 @@ function OrderConfirmation() {
 
         {order.pay_method === 'cash' && order.payment_status === 'unpaid' && st !== 'cancelled' && (
           <div className="v2-card paylink-due">
-            <div><strong>💵 ${Number(order.total).toFixed(2)} cash at pickup</strong><span>Pay at the counter when you collect your order.</span></div>
+            <div><strong>${Number(order.total).toFixed(2)} cash at pickup</strong><span>Pay at the counter when you collect your order.</span></div>
           </div>
         )}
         {order.source === 'phone' && order.pay_method !== 'cash' && st !== 'cancelled' && order.payment_status !== 'paid' && order.payment_status !== 'paid_in_store' && (
@@ -230,7 +231,7 @@ function OrderConfirmation() {
         )}
 
         {'Notification' in window && Notification.permission === 'default' && st === 'preparing' && (
-          <button className="v2-btn ghost block" onClick={requestNotifications}>🔔 Notify me on this device too</button>
+          <button className="v2-btn ghost block" onClick={requestNotifications}><Icon name="bell" size={18} /> Notify me on this device too</button>
         )}
 
         <div className="v2-card">
@@ -255,7 +256,7 @@ function OrderConfirmation() {
         <div className="v2-actions">
           {cancelMsg && <p className="v2-msg">{cancelMsg}</p>}
           {order.restaurant_phone && (
-            <a className="v2-btn ghost block" href={`tel:${order.restaurant_phone}`}>📞 Call {order.restaurant_name}</a>
+            <a className="v2-btn ghost block" href={`tel:${order.restaurant_phone}`}><Icon name="phone" size={18} /> Call {order.restaurant_name}</a>
           )}
           <GetAppCard title="Next time, order in one tap" sub="Get the App-Thru app — your orders and card are saved." />
           <Link to={isNativeApp() ? '/' : `/restaurant/${order.restaurant_id}`} className="v2-btn block">Order something else</Link>

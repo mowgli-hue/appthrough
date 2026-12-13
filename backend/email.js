@@ -42,15 +42,15 @@ async function notifyRestaurantNewOrder(order, toEmail, locationName) {
     .join('');
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:480px">
-      <h2 style="color:#00994f;margin:0 0 4px">🔔 New order — ${locationName || ''}</h2>
+      <h2 style="color:#00994f;margin:0 0 4px">New order — ${locationName || ''}</h2>
       <p style="font-size:28px;font-weight:800;letter-spacing:3px;margin:8px 0">${order.pickup_code || ''}</p>
       <p><strong>${order.customer_name || 'Guest'}</strong>${order.customer_phone ? ' · ' + order.customer_phone : ''}</p>
-      ${order.note ? `<p style="background:#fff8e6;border:1px solid #f0d48a;border-radius:8px;padding:8px 12px">📝 <strong>${order.note}</strong></p>` : ''}
+      ${order.note ? `<p style="background:#fff8e6;border:1px solid #f0d48a;border-radius:8px;padding:8px 12px">Note: <strong>${order.note}</strong></p>` : ''}
       <ul style="font-size:15px">${items}</ul>
       <p style="font-size:18px"><strong>Total: $${Number(order.total).toFixed(2)}</strong></p>
       <p style="color:#888;font-size:12px">Open the kitchen screen to mark it ready: https://www.appthru.ca/kitchen</p>
     </div>`;
-  await sendEmail(toEmail, `🔔 New order ${order.pickup_code || ''} — ${locationName || 'App-Thru'}`, html);
+  await sendEmail(toEmail, `New order ${order.pickup_code || ''} — ${locationName || 'App-Thru'}`, html);
 }
 
 module.exports = { available, sendEmail, notifyRestaurantNewOrder };
