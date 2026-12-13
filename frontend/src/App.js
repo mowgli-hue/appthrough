@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate, Link, useNavigationType } from 'react-router-dom';
 import { CartProvider, useCart } from './context/CartContext';
 import Navbar from './components/Navbar';
 import CartSidebar from './components/CartSidebar';
@@ -122,6 +122,14 @@ function Shell() {
   const isKiosk = pathname.startsWith('/kiosk') || pathname.startsWith('/board');
   const native = isNativeApp();
   const isAuth = pathname.startsWith('/signin');
+  // Each move to another screen fades in, and a new screen starts at the top
+  const mainRef = React.useRef(null);
+  const navType = useNavigationType();
+  React.useLayoutEffect(() => {
+    const el = mainRef.current;
+    if (el) { el.classList.remove('page-in'); void el.offsetWidth; el.classList.add('page-in'); }
+    if (navType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname]); // eslint-disable-line
 
   return (
         <div className={`app ${native && !isAuth ? 'has-tabbar' : ''} ${!native && pathname === '/' ? 'is-landing' : ''}`}>
@@ -133,7 +141,7 @@ function Shell() {
           ) : (
             <Navbar onCartClick={() => setCartOpen(true)} />
           )}
-          <main className="main-content">
+          <main className="main-content" ref={mainRef}>
             <Routes>
               <Route path="/" element={native ? <AppHome /> : <Landing />} />
               <Route path="/browse" element={<Home />} />

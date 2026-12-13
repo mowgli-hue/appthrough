@@ -56,10 +56,10 @@ function PayLink() {
       amount: Math.round(Number(order.total) * 100),
       currency: currencyRef.current,
       paymentMethodTypes: ['card', 'link'],
-      fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap' }],
+      fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap' }],
       appearance: {
         theme: 'stripe',
-        variables: { colorPrimary: '#141414', colorText: '#141414', fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif', fontSizeBase: '16px', borderRadius: '14px' },
+        variables: { colorPrimary: '#141414', colorText: '#141414', fontFamily: 'Inter, system-ui, sans-serif', fontSizeBase: '16px', borderRadius: '14px' },
         rules: {
           '.AccordionItem': { border: '1.5px solid #ede7de', boxShadow: 'none' },
           '.AccordionItem--selected': { borderColor: '#141414', backgroundColor: '#fffcf8' },

@@ -116,7 +116,7 @@ function Checkout() {
       amount: amountCents,
       currency: currencyRef.current,
       paymentMethodTypes: ['card', 'link'],
-      fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap' }],
+      fonts: [{ cssSrc: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap' }],
       appearance: {
         theme: 'stripe',
         variables: {
@@ -124,7 +124,7 @@ function Checkout() {
           colorText: '#141414',
           colorTextSecondary: '#8a847c',
           colorDanger: '#b42318',
-          fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+          fontFamily: 'Inter, system-ui, sans-serif',
           fontSizeBase: '16px',
           borderRadius: '14px',
           spacingUnit: '4px',
