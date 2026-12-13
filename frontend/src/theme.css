@@ -843,3 +843,32 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .rs .availability-toggle .toggle-knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
 .rs .availability-toggle.on .toggle-knob { transform: translateX(20px); }
 .rs .stmt-spacer { flex: 1; }
+
+/* Rewards: points on restaurant cards, and the Rewards tab */
+.ah-points { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: .86rem; font-weight: 700; color: #4a453f; }
+.ah-points.ready { color: #c2410c; }
+.ah-points.quiet { font-weight: 600; color: #8a847c; }
+.v2-rewards-strip .mine { display: flex; flex-direction: column; gap: 6px; flex: 1 1 220px; font-weight: 600; color: #141414; }
+.v2-rewards-strip .mine > i { display: block; font-style: normal; }
+.rw { max-width: 640px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 16px 120px; display: flex; flex-direction: column; gap: 14px; }
+.rw h1 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 1.8rem; letter-spacing: -.02em; margin: 0; }
+.rw-sub { margin: -8px 0 4px; color: #6b655d; font-size: .92rem; line-height: 1.45; }
+.rw-card { background: #fff; border: 1.5px solid #ede7de; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.rw-card.ready { border-color: #f7c9a8; background: #fffaf6; }
+.rw-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.rw-top h2 { margin: 0 0 2px; font-size: 1.1rem; font-weight: 800; }
+.rw-top span { font-size: .86rem; color: #6b655d; }
+.rw-card.ready .rw-top span { color: #c2410c; font-weight: 700; }
+.rw-top strong { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 2rem; line-height: 1; text-align: right; display: flex; flex-direction: column; }
+.rw-top strong small { font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: .7rem; font-weight: 600; color: #8a847c; letter-spacing: .04em; }
+.rw-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rw-actions .v2-btn { text-decoration: none; }
+.rw-hist { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid #f3eee7; display: flex; flex-direction: column; gap: 8px; font-size: .88rem; color: #4a453f; }
+.rw-hist li { display: flex; justify-content: space-between; gap: 10px; }
+.rw-hist b { color: #8a847c; } .rw-hist b.plus { color: #067647; }
+.rw-empty { background: #fff; border: 1.5px solid #ede7de; border-radius: 20px; padding: 28px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #6b655d; }
+.rw-empty h2 { margin: 4px 0 0; font-size: 1.15rem; color: #141414; }
+.rw-empty p { margin: 0; font-size: .92rem; line-height: 1.5; max-width: 320px; }
+.rw-empty input { width: 100%; max-width: 280px; height: 48px; border: 1.5px solid #e2dbd0; border-radius: 12px; padding: 0 14px; font: inherit; font-size: 1rem; text-align: center; box-sizing: border-box; }
+.rw-empty .v2-btn { text-decoration: none; margin-top: 4px; }
+.rw-err { color: #b42318; font-size: .86rem; font-weight: 600; }

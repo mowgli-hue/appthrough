@@ -41,6 +41,7 @@ function Navbar({ onCartClick }) {
 
         <div className="navbar-actions">
           {isHome && !isNativeApp() && <Link to="/register" className="nav-link nav-link-register">List Your Restaurant</Link>}
+          <Link to="/rewards" className="nav-link">Rewards</Link>
           <Link to="/orders" className="nav-link">Orders</Link>
           {isNativeApp() && <Link to="/account" className="nav-link nav-account" aria-label="Account"><Icon name="user" size={22} /></Link>}
           <button className="cart-button" onClick={onCartClick}>

@@ -301,6 +301,11 @@ function publicRestaurant(r) {
   return out;
 }
 
+function optionalCustomer(req) {
+  const cid = auth.optionalCustomerId(req);
+  return cid ? db.prepare('SELECT * FROM customers WHERE id = ?').get(cid) : null;
+}
+
 app.get('/api/restaurants', (req, res) => {
   const { cuisine, search, featured } = req.query;
   // Only real, onboarded restaurants (ones with a merchant account) are listed
@@ -322,7 +327,9 @@ app.get('/api/restaurants', (req, res) => {
 
   query += ' ORDER BY r.name ASC';
   const restaurants = db.prepare(query).all(...params);
-  res.json(restaurants.map(publicRestaurant));
+  // Signed-in customers see their own points on each restaurant
+  const phone = rewards.customerPhone(optionalCustomer(req));
+  res.json(restaurants.map(r => ({ ...publicRestaurant(r), my_rewards: phone ? rewards.mine(r, phone) : null })));
 });
 
 // Get single restaurant with menu
@@ -342,7 +349,8 @@ app.get('/api/restaurants/:id', (req, res) => {
     menuByCategory[cat].push(item);
   }
 
-  res.json({ ...publicRestaurant(restaurant), menu: menuByCategory, menuItems });
+  const myPhone = rewards.customerPhone(optionalCustomer(req));
+  res.json({ ...publicRestaurant(restaurant), my_rewards: myPhone ? rewards.mine(restaurant, myPhone) : null, menu: menuByCategory, menuItems });
 });
 
 // Search menu items across all restaurants
@@ -868,6 +876,11 @@ app.post('/api/payments/customer-session', auth.customerAuth, async (req, res) =
 
 app.get('/api/customers/me', auth.customerAuth, (req, res) => {
   res.json({ customer: auth.customerPublic(req.customer) });
+});
+
+// Rewards tab: where this customer has points
+app.get('/api/customers/me/rewards', auth.customerAuth, (req, res) => {
+  res.json(rewards.wallet(req.customer));
 });
 
 app.patch('/api/customers/me', auth.customerAuth, (req, res) => {

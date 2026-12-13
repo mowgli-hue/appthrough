@@ -28,6 +28,8 @@ import Landing from './pages/Landing';
 import { getToken, getRestaurantId, clearSession } from './utils/auth';
 import { isNativeApp, getCustomerToken, isGuest, openInBrowser } from './utils/customer';
 import { initEntry } from './utils/entry';
+import Icon from './components/Icon';
+import Rewards from './pages/Rewards';
 
 initEntry();
 
@@ -40,12 +42,13 @@ function TabBar({ onCart }) {
   );
   return (
     <nav className="app-tabbar">
-      {tab('/', 'Home', '⌂', pathname === '/')}
-      {tab('/orders', 'Orders', '☰', pathname.startsWith('/orders') || pathname.startsWith('/order/'))}
+      {tab('/', 'Home', <Icon name="home" size={22} />, pathname === '/')}
+      {tab('/rewards', 'Rewards', <Icon name="gift" size={22} />, pathname.startsWith('/rewards'))}
+      {tab('/orders', 'Orders', <Icon name="list" size={22} />, pathname.startsWith('/orders') || pathname.startsWith('/order/'))}
       <button type="button" className="tab" onClick={onCart}>
-        <span className="tab-ic">🛍{itemCount > 0 && <b className="tab-badge">{itemCount}</b>}</span><span>Cart</span>
+        <span className="tab-ic"><Icon name="bag" size={22} />{itemCount > 0 && <b className="tab-badge">{itemCount}</b>}</span><span>Cart</span>
       </button>
-      {tab('/account', 'Account', '◯', pathname.startsWith('/account'))}
+      {tab('/account', 'Account', <Icon name="user" size={22} />, pathname.startsWith('/account'))}
     </nav>
   );
 }
@@ -123,7 +126,7 @@ function Shell() {
   return (
         <div className={`app ${native && !isAuth ? 'has-tabbar' : ''} ${!native && pathname === '/' ? 'is-landing' : ''}`}>
           <NativeGate />
-          {isKiosk || isAuth || (!native && pathname === '/') || (native && /^\/(account|orders|checkout|restaurant\/[^/]+|order\/[^/]+)?$/.test(pathname)) ? null : (isMerchantArea && (native || pathname.startsWith('/kitchen'))) ? null : isMerchantArea ? (
+          {isKiosk || isAuth || (!native && pathname === '/') || (native && /^\/(account|orders|rewards|checkout|restaurant\/[^/]+|order\/[^/]+)?$/.test(pathname)) ? null : (isMerchantArea && (native || pathname.startsWith('/kitchen'))) ? null : isMerchantArea ? (
             <nav className="portal-nav">
               <Link to="/" className="portal-brand">App-Thru <span>for restaurants</span></Link>
             </nav>
@@ -143,6 +146,7 @@ function Shell() {
               <Route path="/pay/:id" element={<PayLink />} />
               <Route path="/app" element={<GetAppPage />} />
               <Route path="/orders" element={<Orders />} />
+              <Route path="/rewards" element={<Rewards />} />
               <Route path="/kitchen" element={<KitchenPickup />} />
               <Route path="/voice" element={<VoiceOrder />} />
               <Route path="/kiosk" element={<KioskSelect />} />

@@ -148,4 +148,58 @@ function forOrder(order) {
     will_earn: earned ? 0 : Math.floor(Number(order.subtotal) || 0) };
 }
 
-module.exports = { config, summary, eligibleItems, claimLine, recordRedeem, award, reverse, forOrder, groupKey, phoneKey };
+// The phone number a signed-in customer's points are stored under:
+// their profile number, or the one they used on their latest order
+function customerPhone(customer) {
+  if (!customer) return '';
+  const own = phoneKey(customer.phone);
+  if (own) return own;
+  const last = db.prepare("SELECT customer_phone FROM orders WHERE customer_id = ? AND customer_phone != '' ORDER BY created_at DESC LIMIT 1").get(customer.id);
+  return last ? phoneKey(last.customer_phone) : '';
+}
+
+// One restaurant's reward progress for a phone number (for restaurant cards and the menu page)
+function mine(restaurant, phone) {
+  const cfg = config(restaurant);
+  if (!cfg || !phoneKey(phone)) return null;
+  const points = balance(groupKey(restaurant), phone);
+  return { points, points_needed: cfg.points_needed, label: cfg.label, to_go: Math.max(0, cfg.points_needed - points), can_claim: points >= cfg.points_needed };
+}
+
+// Rewards tab: every brand where this customer has points, with recent history
+function wallet(customer) {
+  const phone = customerPhone(customer);
+  if (!phone) return { phone_known: false, places: [] };
+  const all = db.prepare('SELECT r.* FROM restaurants r WHERE r.rewards_enabled = 1 AND r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) ORDER BY r.name ASC').all();
+  const groups = new Map();
+  for (const r of all) {
+    const g = groupKey(r);
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(r);
+  }
+  const places = [];
+  for (const [g, rs] of groups) {
+    const rows = db.prepare(`
+      SELECT l.kind, l.points, l.created_at, l.restaurant_id, r.name AS restaurant_name, o.status AS ostatus
+      FROM rewards_ledger l LEFT JOIN restaurants r ON r.id = l.restaurant_id LEFT JOIN orders o ON o.id = l.order_id
+      WHERE l.group_key = ? AND l.phone = ? ORDER BY l.created_at DESC, l.kind ASC LIMIT 40
+    `).all(g, phone);
+    if (!rows.length) continue;
+    const m = mine(rs[0], phone);
+    const lastAt = rows.find(x => x.restaurant_id && rs.some(r => r.id === x.restaurant_id));
+    const go = (lastAt && rs.find(r => r.id === lastAt.restaurant_id)) || rs[0];
+    places.push({
+      name: String(rs[0].name).split(/\s+[—–-]\s+|\s*\(/)[0].trim(),
+      restaurant_id: go.id, image: go.image, locations: rs.length,
+      ...m,
+      history: rows.filter(x => !(x.kind === 'redeem' && (x.ostatus === 'cancelled' || x.ostatus === 'awaiting_payment'))).slice(0, 12).map(x => ({
+        at: x.created_at, points: x.points, kind: x.kind,
+        where: String(x.restaurant_name || '').split(/\s+[—–-]\s+/)[1] || x.restaurant_name || '',
+      })),
+    });
+  }
+  places.sort((a, b) => (b.can_claim - a.can_claim) || (a.to_go - b.to_go));
+  return { phone_known: true, places };
+}
+
+module.exports = { customerPhone, mine, wallet, config, summary, eligibleItems, claimLine, recordRedeem, award, reverse, forOrder, groupKey, phoneKey };

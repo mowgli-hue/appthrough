@@ -5,7 +5,7 @@ import MenuItem from '../components/MenuItem';
 import SayItBar from '../components/SayItBar';
 import { homeRestaurantId, homePath } from '../utils/entry';
 import { getOrderType, saveOrderType } from '../utils/orderType';
-import { isNativeApp } from '../utils/customer';
+import { isNativeApp, customerHeaders } from '../utils/customer';
 import { storeUrl } from '../components/GetApp';
 import { useCart } from '../context/CartContext';
 
@@ -24,7 +24,7 @@ function Restaurant() {
   const tabsRef = useRef(null);
 
   useEffect(() => {
-    fetch(`/api/restaurants/${id}`)
+    fetch(`/api/restaurants/${id}`, { headers: { ...customerHeaders() } })
       .then(r => (r.ok ? r.json() : null))
       .then(data => { setRestaurant(data); setLoading(false); })
       .catch(() => setLoading(false));
@@ -145,7 +145,16 @@ function Restaurant() {
       {restaurant.rewards && (
         <div className="v2-rewards-strip">
           <strong>Rewards</strong>
-          <span>1 point for every $1. {restaurant.rewards.label} at {restaurant.rewards.points_needed} points.</span>
+          {restaurant.my_rewards && restaurant.my_rewards.points > 0 ? (
+            <span className="mine">
+              {restaurant.my_rewards.can_claim
+                ? `You have ${restaurant.my_rewards.points} points. Your ${String(restaurant.my_rewards.label).toLowerCase()} is ready: claim it at checkout.`
+                : `You have ${restaurant.my_rewards.points} points. ${restaurant.my_rewards.to_go} more for a ${String(restaurant.my_rewards.label).toLowerCase()}.`}
+              <i className="v2-rewards-bar"><i style={{ width: `${Math.min(100, (restaurant.my_rewards.points / restaurant.my_rewards.points_needed) * 100)}%` }} /></i>
+            </span>
+          ) : (
+            <span>1 point for every $1. {restaurant.rewards.label} at {restaurant.rewards.points_needed} points.</span>
+          )}
         </div>
       )}
       <SayItBar restaurant={restaurant} />
