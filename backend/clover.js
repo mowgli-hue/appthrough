@@ -116,7 +116,8 @@ async function pushOrder(order) {
 
     // Record payment as external tender so Clover shows it paid.
     // Phone orders stay OPEN/unpaid so staff take the card tap on Clover.
-    const tenderId = unpaid ? null : await externalTender(creds);
+    // A free reward order has nothing to pay, so no payment is recorded
+    const tenderId = unpaid || !(Number(order.total) > 0) ? null : await externalTender(creds);
     if (tenderId) {
       await cv(creds, 'POST', `/orders/${cloverOrder.id}/payments`, {
         tender: { id: tenderId },

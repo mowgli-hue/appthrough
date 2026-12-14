@@ -349,8 +349,13 @@ app.get('/api/restaurants/:id', (req, res) => {
     menuByCategory[cat].push(item);
   }
 
+  // Other locations of the same brand ("The Chai Bar — King George" / "— Scott Road"), for the location picker
+  const brandOf = (n) => String(n || '').split(/\s+[—–-]\s+/)[0].trim().toLowerCase();
+  const locations = db.prepare('SELECT r.id, r.name, r.address, r.delivery_time FROM restaurants r WHERE r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) ORDER BY r.name ASC').all()
+    .filter(r => brandOf(r.name) === brandOf(restaurant.name))
+    .map(r => ({ id: r.id, name: r.name, label: String(r.name).split(/\s+[—–-]\s+/)[1] || r.address || r.name, address: r.address || '', delivery_time: r.delivery_time || '' }));
   const myPhone = rewards.customerPhone(optionalCustomer(req));
-  res.json({ ...publicRestaurant(restaurant), my_rewards: myPhone ? rewards.mine(restaurant, myPhone) : null, menu: menuByCategory, menuItems });
+  res.json({ ...publicRestaurant(restaurant), my_rewards: myPhone ? rewards.mine(restaurant, myPhone) : null, locations, menu: menuByCategory, menuItems });
 });
 
 // Search menu items across all restaurants
@@ -428,7 +433,9 @@ app.post('/api/orders', orderLimiter, (req, res) => {
   } = req.body;
   const note = String(req.body.note || '').trim().slice(0, 300);
 
-  if (!restaurant_id || !items || !items.length) {
+  // A reward can be claimed on its own, so an order may have no paid items
+  const claimOnly = Boolean(req.body.reward_item_id) && Array.isArray(items) && items.length === 0;
+  if (!restaurant_id || !Array.isArray(items) || (!items.length && !claimOnly)) {
     return res.status(400).json({ error: 'Missing required fields' });
   }
 
@@ -472,7 +479,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
       const quantity = Math.min(50, Math.max(1, parseInt(it.quantity, 10) || 1));
       clean.push({ id: rawId, name, price, quantity });
     }
-    if (!clean.length) return res.status(400).json({ error: 'Your order is empty' });
+    if (!clean.length && !req.body.reward_item_id) return res.status(400).json({ error: 'Your order is empty' });
     items.length = 0;
     items.push(...clean);
   }
@@ -484,7 +491,6 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     claim = rewards.claimLine(restaurant, customer_phone, String(req.body.reward_item_id));
     if (claim.error) return res.status(400).json({ error: claim.error });
     for (let k = items.length - 1; k >= 0; k--) if (items[k] && items[k].reward) items.splice(k, 1);
-    if (!items.length) return res.status(400).json({ error: 'Add at least one item to your order to use your reward' });
   }
   const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   if (claim) items.push(claim.line);
@@ -498,9 +504,10 @@ app.post('/api/orders', orderLimiter, (req, res) => {
   // and the customer pays food + tax only. Pages loaded before this change
   // still show the customer fee, so they are charged the way they display.
   const restaurantPaysFee = Number(req.body.fee_v) >= 2 && restaurant.appthru_fee_payer !== 'customer';
-  const service_fee = payCash || restaurantPaysFee ? 0 : APPTHRU_FEE;
+  const freeOrder = subtotal === 0; // only a free reward item: nothing to pay, no fees
+  const service_fee = payCash || restaurantPaysFee || freeOrder ? 0 : APPTHRU_FEE;
   // Charged to the restaurant on every app order it gets paid for, card or cash
-  const platform_fee = restaurantPaysFee ? APPTHRU_FEE : 0;
+  const platform_fee = restaurantPaysFee && !freeOrder ? APPTHRU_FEE : 0;
   const total = Math.round((subtotal + delivery_fee + tax + service_fee) * 100) / 100;
 
   const orderId = uuidv4();
@@ -510,7 +517,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     return res.status(400).json({ error: 'This restaurant does not take cash orders online' });
   }
   // Card-paid orders stay hidden from the kitchen until payment succeeds
-  const payFirst = !payCash && Boolean(req.body.pay_first);
+  const payFirst = !payCash && !freeOrder && Boolean(req.body.pay_first);
   const initialStatus = payFirst ? 'awaiting_payment' : (type !== 'delivery' ? 'preparing' : 'confirmed');
 
   db.prepare(`
@@ -524,7 +531,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     orderId, restaurant_id, JSON.stringify(items), subtotal, delivery_fee, tax, service_fee, total,
     delivery_address || '', type, pickupCode, customer_name || '', customer_phone || '',
     initialStatus, note, auth.optionalCustomerId(req),
-    payCash ? 'unpaid' : 'pending', payCash ? 'cash' : (payFirst ? 'card' : null),
+    freeOrder ? 'paid' : (payCash ? 'unpaid' : 'pending'), freeOrder ? 'reward' : (payCash ? 'cash' : (payFirst ? 'card' : null)),
   );
   if (platform_fee > 0) db.prepare('UPDATE orders SET platform_fee = ? WHERE id = ?').run(platform_fee, orderId);
   if (claim) {
@@ -541,7 +548,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
         customer_phone,
         restaurant_name: restaurant.name,
         pickup_code: pickupCode,
-        cash: payCash, total,
+        cash: payCash && !freeOrder, total,
       }).catch(() => {});
     }
     sms.notifyRestaurantNewOrder(
@@ -556,7 +563,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     clover.pushOrder({
       pickup_code: pickupCode, items, subtotal, tax, service_fee, total,
       customer_name, note, restaurant_name: restaurant.name, restaurant_id: restaurant.id,
-      unpaid: payCash, pay_method: payCash ? 'cash' : null,
+      unpaid: payCash && !freeOrder, pay_method: payCash && !freeOrder ? 'cash' : null,
     }).then(cid => {
       if (typeof cid === 'string') db.prepare('UPDATE orders SET clover_order_id = ? WHERE id = ?').run(cid, orderId);
     }).catch(() => {});

@@ -3,7 +3,7 @@ import Icon from '../components/Icon';
 import { useParams, useNavigate } from 'react-router-dom';
 import MenuItem from '../components/MenuItem';
 import SayItBar from '../components/SayItBar';
-import { homeRestaurantId, homePath } from '../utils/entry';
+import { homeRestaurantId, homePath, moveHomeRestaurant } from '../utils/entry';
 import { getOrderType, saveOrderType } from '../utils/orderType';
 import { isNativeApp, customerHeaders } from '../utils/customer';
 import { storeUrl } from '../components/GetApp';
@@ -14,6 +14,7 @@ function Restaurant() {
   const navigate = useNavigate();
   const { itemCount, subtotal, tax, cart } = useCart();
   const [restaurant, setRestaurant] = useState(null);
+  const [locOpen, setLocOpen] = useState(false);
   const [orderType, setOrderTypeState] = useState(getOrderType);
   const pickType = (t) => { setOrderTypeState(t); saveOrderType(t); };
   const [bannerOff, setBannerOff] = useState(() => { try { return sessionStorage.getItem('appthru_banner_off') === '1'; } catch { return false; } });
@@ -100,8 +101,42 @@ function Restaurant() {
     }
   };
 
+  const locs = restaurant.locations || [];
+  const multi = locs.length > 1;
+  const here = locs.find(l => l.id === restaurant.id) || { label: restaurant.name };
+  const brand = String(restaurant.name).split(/\s+[—–-]\s+/)[0];
+  const goLocation = (lid) => {
+    setLocOpen(false);
+    if (lid === restaurant.id) return;
+    moveHomeRestaurant(lid);
+    navigate(`/restaurant/${lid}`, { replace: true });
+  };
+
   return (
     <div className="v2">
+      {locOpen && (
+        <div className="sheet-overlay" onClick={() => setLocOpen(false)}>
+          <div className="option-sheet" role="dialog" aria-label="Choose a location" onClick={e => e.stopPropagation()}>
+            <div className="sheet-grabber" />
+            <div className="sheet-head">
+              <div>
+                <h3 className="sheet-title">Choose a location</h3>
+                <p className="sheet-sub">{brand} · {locs.length} locations</p>
+              </div>
+              <button className="sheet-close" onClick={() => setLocOpen(false)} aria-label="Close">×</button>
+            </div>
+            <div className="v2-loclist">
+              {locs.map(l => (
+                <button type="button" key={l.id} className={l.id === restaurant.id ? 'on' : ''} onClick={() => goLocation(l.id)}>
+                  <span><strong>{l.label}</strong><small>{l.address}</small></span>
+                  <em>{l.id === restaurant.id ? 'Ordering here' : (l.delivery_time || 'Select')}</em>
+                </button>
+              ))}
+            </div>
+            {thisCart && itemCount > 0 && <p className="v2-locnote">Your current order stays with {here.label}. Adding items at another location starts a new order.</p>}
+          </div>
+        </div>
+      )}
       <div className="v2-rest-hero" style={restaurant.image ? { backgroundImage: `url(${restaurant.image})` } : undefined}>
         {homeRestaurantId() !== restaurant.id && (
           <button className="v2-back" onClick={() => (homeRestaurantId() ? navigate(homePath()) : window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="Back">←</button>
@@ -110,8 +145,14 @@ function Restaurant() {
 
       <div className="v2-rest-info">
         <div className="v2-card">
-          <h1 className="v2-rest-name">{restaurant.name}</h1>
-          {(restaurant.address || restaurant.cuisine) && (
+          <h1 className="v2-rest-name">{multi ? brand : restaurant.name}</h1>
+          {multi ? (
+            <button type="button" className="v2-locbtn" onClick={() => setLocOpen(true)} aria-haspopup="dialog">
+              <Icon name="pin" size={18} />
+              <span><strong>{here.label}</strong><small>{restaurant.address}</small></span>
+              <em>Change</em>
+            </button>
+          ) : (restaurant.address || restaurant.cuisine) && (
             <p className="v2-rest-sub">{[restaurant.cuisine, restaurant.address].filter(Boolean).join(' · ')}</p>
           )}
           <div className="v2-rest-pills">
@@ -151,6 +192,12 @@ function Restaurant() {
                 ? `You have ${restaurant.my_rewards.points} points. Your ${String(restaurant.my_rewards.label).toLowerCase()} is ready: claim it at checkout.`
                 : `You have ${restaurant.my_rewards.points} points. ${restaurant.my_rewards.to_go} more for a ${String(restaurant.my_rewards.label).toLowerCase()}.`}
               <i className="v2-rewards-bar"><i style={{ width: `${Math.min(100, (restaurant.my_rewards.points / restaurant.my_rewards.points_needed) * 100)}%` }} /></i>
+              {restaurant.my_rewards.can_claim && (
+                <button type="button" className="v2-claim-btn" onClick={() => {
+                  try { sessionStorage.setItem('appthru_reward_claim', JSON.stringify({ restaurantId: restaurant.id, restaurantName: restaurant.name })); } catch {}
+                  navigate('/checkout');
+                }}>Claim my {String(restaurant.my_rewards.label).toLowerCase()}</button>
+              )}
             </span>
           ) : (
             <span>1 point for every $1. {restaurant.rewards.label} at {restaurant.rewards.points_needed} points.</span>

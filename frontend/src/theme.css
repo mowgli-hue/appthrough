@@ -879,3 +879,32 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .app-tabbar .tab { transition: color .18s ease; }
 .v2-btn, .btn-primary, .btn-secondary, .rm-btn { transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease; }
 @media (prefers-reduced-motion: reduce) { .main-content.page-in { animation: none; } }
+
+/* Claiming a reward: clear buttons, not a dropdown */
+.v2-claim-h { font-size: .9rem; font-weight: 800; color: #141414; }
+.v2-claim-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.v2-claim-list button { border: 1.5px solid #e2dbd0; background: #fff; border-radius: 999px; padding: 10px 14px; font: inherit; font-weight: 700; font-size: .88rem; color: #141414; cursor: pointer; }
+.v2-claim-list button.on { background: #f26b1d; border-color: #f26b1d; color: #fff; }
+.v2-claim-btn { align-self: flex-start; border: 0; background: #f26b1d; color: #fff; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; }
+/* Location picker for restaurants with more than one location */
+.v2-locbtn { display: flex; align-items: center; gap: 10px; width: 100%; margin: 6px 0 10px; padding: 10px 12px; border: 1.5px solid #e2dbd0; border-radius: 14px; background: #faf7f2; font: inherit; color: #141414; text-align: left; cursor: pointer; }
+.v2-locbtn span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.v2-locbtn strong { font-size: .98rem; }
+.v2-locbtn small { font-size: .8rem; color: #6b655d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v2-locbtn em { font-style: normal; font-weight: 800; font-size: .84rem; color: #f26b1d; }
+.v2-loclist { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
+.v2-loclist button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px; border: 1.5px solid #ede7de; border-radius: 14px; background: #fff; font: inherit; color: #141414; text-align: left; cursor: pointer; }
+.v2-loclist button.on { border-color: #141414; background: #faf7f2; }
+.v2-loclist span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.v2-loclist small { font-size: .82rem; color: #6b655d; }
+.v2-loclist em { font-style: normal; font-size: .8rem; font-weight: 700; color: #6b655d; white-space: nowrap; }
+.v2-locnote { margin: 0 0 8px; font-size: .82rem; color: #6b655d; line-height: 1.45; }
+
+.ah-count { font-size: .8rem; font-weight: 700; color: #6b655d; white-space: nowrap; }
+.ah-pick { margin: 6px 0 8px; font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8a847c; }
+.ah-locs { display: flex; flex-direction: column; gap: 8px; }
+.ah-loc { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1.5px solid #ede7de; border-radius: 14px; background: #faf7f2; text-decoration: none; color: #141414; }
+.ah-loc span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ah-loc strong { font-size: .98rem; }
+.ah-loc small { font-size: .8rem; color: #6b655d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ah-loc em { font-style: normal; font-size: .78rem; font-weight: 700; color: #6b655d; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }

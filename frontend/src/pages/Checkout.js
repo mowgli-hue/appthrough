@@ -34,6 +34,11 @@ function Checkout() {
   // Rewards: points balance for this phone number, and the free item being claimed
   const [rewards, setRewards] = useState(null);
   const [rewardItem, setRewardItem] = useState('');
+  // "Claim" on the menu page: the customer came here to use a reward, even with an empty cart
+  const pending = (() => { try { return JSON.parse(sessionStorage.getItem('appthru_reward_claim') || 'null'); } catch { return null; } })();
+  const rid = cart.restaurantId || (pending && pending.restaurantId) || null;
+  const rname = cart.restaurantName || (pending && pending.restaurantName) || '';
+  const claiming = Boolean(pending && pending.restaurantId === rid);
   const stripeRef = useRef(null);
   const elementsRef = useRef(null);
   const currencyRef = useRef('cad');
@@ -45,29 +50,29 @@ function Checkout() {
 
   const isPickup = orderType === 'pickup';
   const effectiveDeliveryFee = 0;
-  const APPTHRU_FEE = payMethod === 'cash' ? 0 : (customerFee || 0); // only if this restaurant passes the fee to customers
+  const APPTHRU_FEE = payMethod === 'cash' || subtotal === 0 ? 0 : (customerFee || 0); // only if this restaurant passes the fee to customers
   const effectiveTotal = Math.round((subtotal + effectiveDeliveryFee + tax + APPTHRU_FEE) * 100) / 100;
   const amountCents = Math.round(effectiveTotal * 100);
 
   useEffect(() => {
-    if (!cart.restaurantId) return;
-    fetch(`/api/restaurants/${cart.restaurantId}`).then(r => (r.ok ? r.json() : null))
+    if (!rid) return;
+    fetch(`/api/restaurants/${rid}`).then(r => (r.ok ? r.json() : null))
       .then(r => { if (r) { setAcceptCash(r.accept_cash !== 0); setCustomerFee(Number(r.customer_fee) || 0); } }).catch(() => {});
-  }, [cart.restaurantId]);
+  }, [rid]);
 
   // Look up reward points once a full mobile number is entered
   const phoneDigits = phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   useEffect(() => {
-    if (!cart.restaurantId || phoneDigits.length !== 10) { setRewards(null); setRewardItem(''); return undefined; }
+    if (!rid || phoneDigits.length !== 10) { setRewards(null); setRewardItem(''); return undefined; }
     let off = false;
     const t = setTimeout(() => {
-      fetch('/api/rewards/balance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ restaurant_id: cart.restaurantId, phone: phoneDigits }) })
+      fetch('/api/rewards/balance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ restaurant_id: rid, phone: phoneDigits }) })
         .then(r => (r.ok ? r.json() : null))
         .then(d => { if (off) return; setRewards(d && d.enabled ? d : null); if (!d || !d.can_claim) setRewardItem(''); })
         .catch(() => {});
     }, 400);
     return () => { off = true; clearTimeout(t); };
-  }, [cart.restaurantId, phoneDigits]);
+  }, [rid, phoneDigits]);
 
   useEffect(() => {
     let cancelled = false;
@@ -203,7 +208,7 @@ function Checkout() {
     }
   }, [amountCents]);
 
-  if (itemCount === 0) {
+  if (itemCount === 0 && !claiming) {
     return (
       <div className="checkout-page">
         <div className="checkout-empty">
@@ -233,7 +238,7 @@ function Checkout() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...customerHeaders() },
       body: JSON.stringify({
-        restaurant_id: f.cart.restaurantId,
+        restaurant_id: rid,
         items: f.cart.items.map(i => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity })),
         order_type: f.orderType,
         delivery_address: '',
@@ -252,6 +257,7 @@ function Checkout() {
     }
     const order = await res.json();
     rememberOrder(order.id);
+    try { sessionStorage.removeItem('appthru_reward_claim'); } catch {}
 
     if (paying) {
       const payRes = await fetch('/api/payments/create', {
@@ -292,8 +298,9 @@ function Checkout() {
     setError('');
     const v = validateForm({ name, phone, note, orderType, cart });
     if (v) return setError(v);
+    if (itemCount === 0 && !rewardItem) return setError(rewards && rewards.can_claim ? 'Choose your free item below, or add something from the menu.' : 'You do not have enough points to claim a reward yet. Add something from the menu to order.');
 
-    const payingByCard = stripeReady && payMethod === 'card' && Boolean(elementsRef.current);
+    const payingByCard = effectiveTotal > 0 && stripeReady && payMethod === 'card' && Boolean(elementsRef.current);
     if (payingByCard) {
       const { error: submitError } = await elementsRef.current.submit();
       if (submitError) return setError(submitError.message);
@@ -311,16 +318,17 @@ function Checkout() {
   const rewardPick = rewards && rewardItem ? (rewards.items || []).find(it => it.id === rewardItem) : null;
   const payLabel = placing
     ? 'Placing order…'
+    : effectiveTotal === 0 ? 'Place order · free'
     : `${stripeReady && payMethod === 'card' ? 'Pay' : (payMethod === 'cash' ? 'Place order · pay cash at pickup' : 'Place order')} · $${effectiveTotal.toFixed(2)}`;
 
   return (
     <div className="v2">
       <div className="v2-checkout">
         <div className="v2-head">
-          <button className="v2-back" onClick={() => navigate(cart.restaurantId ? `/restaurant/${cart.restaurantId}` : homePath())} aria-label="Back">←</button>
+          <button className="v2-back" onClick={() => navigate(rid ? `/restaurant/${rid}` : homePath())} aria-label="Back">←</button>
           <div>
             <p className="v2-eyebrow">Checkout</p>
-            <h1>{cart.restaurantName}</h1>
+            <h1>{rname}</h1>
           </div>
         </div>
 
@@ -365,7 +373,7 @@ function Checkout() {
         <section className="v2-card">
           <h2 className="v2-h" style={{ justifyContent: 'space-between' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span className="v2-step">3</span> Your order</span>
-            <button type="button" className="v2-linkbtn" onClick={() => navigate(`/restaurant/${cart.restaurantId}`)}>+ Add items</button>
+            <button type="button" className="v2-linkbtn" onClick={() => navigate(`/restaurant/${rid}`)}>+ Add items</button>
           </h2>
           <div className="v2-items">
             {cart.items.map(item => (
@@ -400,11 +408,15 @@ function Checkout() {
               <div className="v2-rewards-bar"><i style={{ width: `${Math.min(100, (rewards.points / rewards.points_needed) * 100)}%` }} /></div>
               {rewards.can_claim && rewards.items && rewards.items.length > 0 ? (
                 <div className="v2-rewards-claim">
-                  <select value={rewardItem} onChange={(e) => setRewardItem(e.target.value)} aria-label="Choose your free item">
-                    <option value="">Save my points for later</option>
-                    {rewards.items.map(it => <option key={it.id} value={it.id}>{it.name} · free</option>)}
-                  </select>
-                  <small>{rewardItem ? `Uses ${rewards.points_needed} points.` : `Pick one to add it free to this order.`} This order earns {Math.floor(subtotal)} more.</small>
+                  <b className="v2-claim-h">Claim your {rewards.label.toLowerCase()}: tap one to add it free</b>
+                  <div className="v2-claim-list" role="radiogroup" aria-label="Choose your free item">
+                    {rewards.items.map(it => (
+                      <button type="button" key={it.id} role="radio" aria-checked={rewardItem === it.id} className={rewardItem === it.id ? 'on' : ''} onClick={() => setRewardItem(rewardItem === it.id ? '' : it.id)}>
+                        {it.name}
+                      </button>
+                    ))}
+                  </div>
+                  <small>{rewardItem ? `Added free. Uses ${rewards.points_needed} points. Tap it again to keep your points for later.` : 'Not claiming today? Leave it and your points stay saved.'}</small>
                 </div>
               ) : (
                 <small>This order earns {Math.floor(subtotal)} point{Math.floor(subtotal) === 1 ? '' : 's'}: 1 point for every $1.</small>
@@ -419,7 +431,7 @@ function Checkout() {
           </div>
         </section>
 
-        {stripeReady && (
+        {stripeReady && effectiveTotal > 0 && (
           <section className="v2-card">
             <h2 className="v2-h"><span className="v2-step">4</span> Payment</h2>
             {acceptCash && (

@@ -15,6 +15,11 @@ export function initEntry() {
   } catch {}
 }
 
+// Switching to another location of the same restaurant keeps the visitor "inside" it
+export function moveHomeRestaurant(id) {
+  try { if (sessionStorage.getItem(KEY)) sessionStorage.setItem(KEY, id); } catch {}
+}
+
 export function homeRestaurantId() {
   if (isNativeApp()) return null;
   try { return sessionStorage.getItem(KEY) || null; } catch { return null; }

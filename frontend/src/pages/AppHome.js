@@ -29,6 +29,14 @@ export default function AppHome() {
     // a reward that is ready to claim comes first
     .sort((a, b) => Number(Boolean(b.my_rewards && b.my_rewards.can_claim)) - Number(Boolean(a.my_rewards && a.my_rewards.can_claim)));
 
+  // Locations of one restaurant ("The Chai Bar — King George", "— Scott Road") share a card
+  const brands = [];
+  for (const r of shown) {
+    const brand = String(r.name).split(/\s+[—–-]\s+/)[0];
+    const g = brands.find(x => x.brand === brand);
+    if (g) g.list.push(r); else brands.push({ brand, list: [r] });
+  }
+
   const submitSearch = (e) => {
     e.preventDefault();
     if (q.trim() && !shown.length) navigate(`/search?q=${encodeURIComponent(q.trim())}`);
@@ -61,7 +69,7 @@ export default function AppHome() {
 
       <div className="ah-section-head">
         <h2>Order ahead</h2>
-        {restaurants && <span>{shown.length} {shown.length === 1 ? 'place' : 'places'}</span>}
+        {restaurants && <span>{brands.length} {brands.length === 1 ? 'place' : 'places'}</span>}
       </div>
 
       {!restaurants && (
@@ -76,36 +84,64 @@ export default function AppHome() {
       )}
 
       <div className="ah-list">
-        {shown.map(r => (
-          <Link key={r.id} to={`/restaurant/${r.id}`} className="ah-card">
-            <div className="ah-photo" style={r.image ? { backgroundImage: `url(${r.image})` } : undefined}>
-              <span className="ah-pill ah-pill-live"><i /> Taking orders</span>
-              <span className="ah-pill ah-pill-time"><Icon name="clock" size={13} /> {r.delivery_time || '15–25 min'}</span>
-            </div>
-            <div className="ah-body">
-              <div className="ah-row">
-                <h3>{r.name}</h3>
-                <span className="ah-go" aria-hidden="true">→</span>
+        {brands.map(g => {
+          const r = g.list[0];
+          const mr = g.list.map(x => x.my_rewards).find(Boolean);
+          const points = mr && mr.points > 0 ? (
+            <p className={`ah-points ${mr.can_claim ? 'ready' : ''}`}>
+              <Icon name="gift" size={15} />
+              {mr.can_claim ? `${mr.label} ready to claim` : `${mr.points} points · ${mr.to_go} more for a ${String(mr.label).toLowerCase()}`}
+            </p>
+          ) : r.rewards ? (
+            <p className="ah-points quiet"><Icon name="gift" size={15} /> Earn points here</p>
+          ) : null;
+          if (g.list.length === 1) {
+            return (
+              <Link key={r.id} to={`/restaurant/${r.id}`} className="ah-card">
+                <div className="ah-photo" style={r.image ? { backgroundImage: `url(${r.image})` } : undefined}>
+                  <span className="ah-pill ah-pill-live"><i /> Taking orders</span>
+                  <span className="ah-pill ah-pill-time"><Icon name="clock" size={13} /> {r.delivery_time || '15–25 min'}</span>
+                </div>
+                <div className="ah-body">
+                  <div className="ah-row">
+                    <h3>{r.name}</h3>
+                    <span className="ah-go" aria-hidden="true">→</span>
+                  </div>
+                  {r.address && <p className="ah-addr">{r.address}</p>}
+                  {points}
+                  <div className="ah-tags">
+                    {r.cuisine && <span>{r.cuisine}</span>}
+                    <span>Takeout</span>
+                    <span>Dine-in</span>
+                  </div>
+                </div>
+              </Link>
+            );
+          }
+          return (
+            <div key={g.brand} className="ah-card">
+              <div className="ah-photo" style={r.image ? { backgroundImage: `url(${r.image})` } : undefined}>
+                <span className="ah-pill ah-pill-live"><i /> Taking orders</span>
               </div>
-              {r.address && <p className="ah-addr">{r.address}</p>}
-              {r.my_rewards && r.my_rewards.points > 0 ? (
-                <p className={`ah-points ${r.my_rewards.can_claim ? 'ready' : ''}`}>
-                  <Icon name="gift" size={15} />
-                  {r.my_rewards.can_claim
-                    ? `${r.my_rewards.label} ready to claim`
-                    : `${r.my_rewards.points} points · ${r.my_rewards.to_go} more for a ${String(r.my_rewards.label).toLowerCase()}`}
-                </p>
-              ) : r.rewards ? (
-                <p className="ah-points quiet"><Icon name="gift" size={15} /> Earn points here</p>
-              ) : null}
-              <div className="ah-tags">
-                {r.cuisine && <span>{r.cuisine}</span>}
-                <span>Takeout</span>
-                <span>Dine-in</span>
+              <div className="ah-body">
+                <div className="ah-row">
+                  <h3>{g.brand}</h3>
+                  <span className="ah-count">{g.list.length} locations</span>
+                </div>
+                {points}
+                <p className="ah-pick">Choose your location</p>
+                <div className="ah-locs">
+                  {g.list.map(x => (
+                    <Link key={x.id} to={`/restaurant/${x.id}`} className="ah-loc">
+                      <span><strong>{String(x.name).split(/\s+[—–-]\s+/)[1] || x.name}</strong><small>{x.address}</small></span>
+                      <em><Icon name="clock" size={13} /> {x.delivery_time || '15–25 min'}</em>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
-          </Link>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
