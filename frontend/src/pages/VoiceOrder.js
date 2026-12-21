@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import Icon from '../components/Icon';
 import { warmVoices, tuneUtterance } from '../utils/tts';
 import { getVoiceStatus, speakServer } from '../utils/voiceClient';
 import { useNavigate } from 'react-router-dom';
@@ -139,7 +140,7 @@ function VoiceOrder() {
   return (
     <div className="voice-page">
       <div className="voice-header">
-        <h1>🎙️ Order by Voice</h1>
+        <h1>Order by Voice</h1>
         <p>Talk to our AI order assistant — just like pulling up to the speaker.</p>
       </div>
 
@@ -147,7 +148,7 @@ function VoiceOrder() {
         <div className="voice-main">
           <div className={`voice-orb ${speaking ? 'speaking' : listening ? 'listening' : ''}`}>
             <div className="voice-orb-inner">
-              {speaking ? '🗣️' : listening ? '👂' : '🤖'}
+              {speaking ? <Icon name="wave" size={36} /> : <Icon name="mic" size={36} />}
             </div>
           </div>
 
@@ -161,7 +162,7 @@ function VoiceOrder() {
           <div className="voice-controls">
             {!sessionId ? (
               <button className="btn-primary btn-large" onClick={startSession} disabled={!voiceReady}>
-                🎙️ Start Order
+                Start Order
               </button>
             ) : (
               <>
@@ -170,10 +171,10 @@ function VoiceOrder() {
                   onClick={listening ? stopListening : startListening}
                   disabled={speaking || !supported}
                 >
-                  {listening ? '🛑 Stop' : '🎤 Hold to Speak'}
+                  {listening ? 'Stop' : 'Hold to Speak'}
                 </button>
                 <button className="btn-secondary" onClick={startSession}>
-                  🔄 Restart
+                  Restart
                 </button>
               </>
             )}
@@ -205,7 +206,7 @@ function VoiceOrder() {
               {messages.length === 0 && <p className="transcript-empty">Conversation will appear here.</p>}
               {messages.map((m, i) => (
                 <div key={i} className={`transcript-line ${m.role}`}>
-                  <span className="transcript-role">{m.role === 'agent' ? '🤖 Agent' : '🧑 You'}</span>
+                  <span className="transcript-role">{m.role === 'agent' ? 'Agent' : 'You'}</span>
                   <span className="transcript-text">{m.text}</span>
                 </div>
               ))}
@@ -216,9 +217,9 @@ function VoiceOrder() {
           {state && (
             <div className="voice-order-card">
               <h3>Order in progress</h3>
-              {state.restaurant && <div className="voice-meta">🍽️ {state.restaurant.name}</div>}
-              {state.name && <div className="voice-meta">👤 {state.name}</div>}
-              {state.phone && <div className="voice-meta">📞 {state.phone}</div>}
+              {state.restaurant && <div className="voice-meta">{state.restaurant.name}</div>}
+              {state.name && <div className="voice-meta">{state.name}</div>}
+              {state.phone && <div className="voice-meta">{state.phone}</div>}
               {state.items?.length ? (
                 <>
                   <ul className="voice-items">

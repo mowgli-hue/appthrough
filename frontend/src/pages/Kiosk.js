@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import QRCode from '../components/QRCode';
+import Icon from '../components/Icon';
 import { warmVoices, tuneUtterance } from '../utils/tts';
 import { getVoiceStatus, speakServer, listenServer } from '../utils/voiceClient';
 import { useParams } from 'react-router-dom';
@@ -380,7 +381,7 @@ function Kiosk() {
               <div className="kiosk-idle-icon">
                 <div className="kiosk-pulse-ring" />
                 <div className="kiosk-pulse-ring kiosk-pulse-ring-2" />
-                <span>🚶</span>
+                <span><Icon name="user" size={40} /></span>
               </div>
               <h2>Walk up to order</h2>
               <div className="kiosk-ordertype" onClick={e => e.stopPropagation()}>
@@ -392,9 +393,9 @@ function Kiosk() {
                 {sensorStatus === 'waiting' ? 'Sensor active' : 'Customer detected!'}
               </div>
               <div className="kiosk-idle-features">
-                <span>🎤 Voice ordering</span>
-                <span>📱 Get notified</span>
-                <span>💳 Tap to pay</span>
+                <span>Voice ordering</span>
+                <span>Get notified</span>
+                <span>Tap to pay</span>
               </div>
 
               {/* Or order on your own phone */}
@@ -426,13 +427,13 @@ function Kiosk() {
           <div className="kiosk-payment-content">
             {paymentProcessing ? (
               <>
-                <div className="kiosk-payment-icon kiosk-payment-processing">💳</div>
+                <div className="kiosk-payment-icon kiosk-payment-processing"><Icon name="clock" size={48} /></div>
                 <h1>Processing payment...</h1>
                 <div className="kiosk-payment-spinner"><div className="spinner" /></div>
               </>
             ) : (
               <>
-                <div className="kiosk-payment-icon">💳</div>
+                <div className="kiosk-payment-icon"><Icon name="card" size={48} /></div>
                 <h1>Tap your card to pay</h1>
                 <div className="kiosk-payment-amount">${grandTotal.toFixed(2)}</div>
                 <div className="kiosk-payment-breakdown">
@@ -442,7 +443,7 @@ function Kiosk() {
                 <div className="kiosk-payment-pad" onClick={handlePayment}>
                   <div className="kiosk-pad-visual">
                     <div className="kiosk-pad-waves" />
-                    <span>📲</span>
+                    <span><Icon name="card" size={22} /></span>
                   </div>
                   <p>Tap, insert, or swipe your card on the reader below</p>
                 </div>
@@ -468,7 +469,7 @@ function Kiosk() {
       <div className="kiosk-page">
         <div className="kiosk-placed">
           <div className="kiosk-placed-content">
-            <span className="kiosk-placed-icon">🎉</span>
+            <span className="kiosk-placed-icon"><Icon name="check" size={48} /></span>
             <h1>You're all set!</h1>
             <div className="kiosk-placed-code-box">
               <div className="kiosk-placed-code-label">Your pickup code</div>
@@ -508,7 +509,7 @@ function Kiosk() {
           <div className="kiosk-conversation">
             <div className={`kiosk-orb kiosk-orb-large ${speaking ? 'speaking' : listening ? 'listening' : 'waiting'}`}>
               <div className="kiosk-orb-inner-ring" />
-              {speaking ? '🗣️' : listening ? '👂' : '🤖'}
+              {speaking ? <Icon name="wave" size={36} /> : <Icon name="mic" size={36} />}
             </div>
 
             <div className="kiosk-voice-status">
@@ -520,7 +521,7 @@ function Kiosk() {
             <div className="kiosk-transcript">
               {messages.map((m, i) => (
                 <div key={i} className={`kiosk-msg ${m.role}`}>
-                  <span className="kiosk-msg-role">{m.role === 'agent' ? '🤖' : '🧑'}</span>
+                  <span className="kiosk-msg-role">{m.role === 'agent' ? 'Us' : 'You'}</span>
                   <span className="kiosk-msg-text">{m.text}</span>
                 </div>
               ))}
@@ -549,8 +550,8 @@ function Kiosk() {
             ) : (
               <p className="kiosk-empty-order">Just say what you'd like!</p>
             )}
-            {state?.name && <div className="kiosk-order-meta">👤 {state.name}</div>}
-            {state?.phone && <div className="kiosk-order-meta">📞 {state.phone}</div>}
+            {state?.name && <div className="kiosk-order-meta">{state.name}</div>}
+            {state?.phone && <div className="kiosk-order-meta">{state.phone}</div>}
           </div>
         </div>
       </div>

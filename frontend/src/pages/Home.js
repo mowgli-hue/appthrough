@@ -53,10 +53,10 @@ function Home() {
             </p>
             <div className="landing-ctas">
               <Link to="/voice" className="landing-btn-primary">
-                🎤 Try Voice Ordering
+                Try Voice Ordering
               </Link>
               <Link to="/register" className="landing-btn-secondary">
-                🏪 List Your Restaurant
+                List Your Restaurant
               </Link>
             </div>
           </div>
@@ -70,7 +70,7 @@ function Home() {
             </div>
             <div className="landing-kiosk">
               <div className="landing-kiosk-screen">
-                <span>🤖</span>
+                <span></span>
                 <div>"What can I get you?"</div>
               </div>
             </div>
@@ -84,25 +84,25 @@ function Home() {
         <div className="landing-how-grid">
           <div className="landing-how-card">
             <div className="landing-how-num">1</div>
-            <span className="landing-how-icon">🚶</span>
+            <span className="landing-how-icon"></span>
             <h3>Walk up</h3>
             <p>Approach the outdoor kiosk screen. The sensor detects you and the AI greets you.</p>
           </div>
           <div className="landing-how-card">
             <div className="landing-how-num">2</div>
-            <span className="landing-how-icon">🎤</span>
+            <span className="landing-how-icon"></span>
             <h3>Speak your order</h3>
             <p>Tell the AI what you want — just like a drive-through, but on foot. Or tap the screen.</p>
           </div>
           <div className="landing-how-card">
             <div className="landing-how-num">3</div>
-            <span className="landing-how-icon">📱</span>
+            <span className="landing-how-icon"></span>
             <h3>Get your code</h3>
             <p>You get a pickup code and can walk away. Browse, sit down, whatever you want.</p>
           </div>
           <div className="landing-how-card">
             <div className="landing-how-num">4</div>
-            <span className="landing-how-icon">🔔</span>
+            <span className="landing-how-icon"></span>
             <h3>Phone buzzes</h3>
             <p>The moment your food is ready, your phone gets a notification. Walk up and grab it.</p>
           </div>
@@ -121,15 +121,15 @@ function Home() {
               line's too long.
             </p>
             <ul className="landing-merchants-list">
-              <li>📺 Deploy a kiosk in minutes — just a tablet and a URL</li>
-              <li>🤖 AI agent takes orders by voice — no staff needed outside</li>
-              <li>📱 Customers get phone notifications — no pagers, no shouting</li>
-              <li>💰 Upsell engine boosts average order value</li>
-              <li>📊 Dashboard with order stats and revenue tracking</li>
+              <li>Deploy a kiosk in minutes — just a tablet and a URL</li>
+              <li>AI agent takes orders by voice — no staff needed outside</li>
+              <li>Customers get phone notifications — no pagers, no shouting</li>
+              <li>Upsell engine boosts average order value</li>
+              <li>Dashboard with order stats and revenue tracking</li>
               <li>🆓 Free to start — no hardware, no contracts</li>
             </ul>
             <Link to="/register" className="landing-btn-primary">
-              🚀 Register Your Restaurant
+              Register Your Restaurant
             </Link>
           </div>
         </div>

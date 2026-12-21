@@ -283,7 +283,7 @@ app.post('/api/payments/confirm', async (req, res) => {
 app.get('/api/categories', (req, res) => {
   const categories = db.prepare(`
     SELECT c.* FROM categories c
-    WHERE c.name IN (SELECT DISTINCT r.cuisine FROM restaurants r WHERE r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL))
+    WHERE c.name IN (SELECT DISTINCT r.cuisine FROM restaurants r WHERE r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) AND r.approved != 0)
   `).all();
   res.json(categories);
 });
@@ -301,6 +301,33 @@ function publicRestaurant(r) {
   return out;
 }
 
+function ownsRestaurant(req, restaurantId) {
+  const h = req.headers.authorization || '';
+  const d = h.startsWith('Bearer ') ? auth.verifyToken(h.slice(7)) : null;
+  return Boolean(d && d.typ !== 'customer' && d.restaurantId === restaurantId);
+}
+
+// ---- Approving new restaurants ----
+// Set ADMIN_EMAIL (and RESEND_API_KEY) in Railway: each sign-up is then held
+// until the link in the email is opened. Without it, sign-ups go live at once.
+const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || '').trim();
+const PUBLIC_URL = String(process.env.PUBLIC_URL || 'https://www.appthru.ca').replace(/\/$/, '');
+const approvalOn = () => Boolean(ADMIN_EMAIL && email.available());
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+app.get('/api/admin/approve', (req, res) => {
+  const d = auth.verifyToken(String(req.query.token || ''));
+  const r = d && d.approve ? db.prepare('SELECT * FROM restaurants WHERE id = ?').get(d.approve) : null;
+  const page = (title, body) => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><body style="font-family:system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px;color:#141414"><h1 style="font-size:1.6rem">${esc(title)}</h1><p style="color:#555;line-height:1.5">${body}</p></body>`;
+  if (!r) return res.status(400).send(page('This link is not valid', 'It may have expired. Ask the restaurant to sign up again, or contact support.'));
+  db.prepare('UPDATE restaurants SET approved = 1 WHERE id = ?').run(r.id);
+  console.log(`[approve] ${r.name} (${r.id}) approved`);
+  const m = db.prepare('SELECT email FROM merchants WHERE restaurant_id = ?').get(r.id);
+  if (m && m.email) {
+    email.sendEmail(m.email, `${r.name} is live on App-Thru`, `<p>Good news: <strong>${esc(r.name)}</strong> has been approved and customers can now order from you.</p><p>Your ordering page: <a href="${PUBLIC_URL}/restaurant/${r.id}">${PUBLIC_URL}/restaurant/${r.id}</a></p><p>Sign in to see orders: <a href="${PUBLIC_URL}/login">${PUBLIC_URL}/login</a></p>`).catch(() => {});
+  }
+  res.send(page(`${r.name} is approved`, `Customers can now see and order from this restaurant. <a href="${PUBLIC_URL}/restaurant/${r.id}">Open its page</a>.`));
+});
+
 function optionalCustomer(req) {
   const cid = auth.optionalCustomerId(req);
   return cid ? db.prepare('SELECT * FROM customers WHERE id = ?').get(cid) : null;
@@ -309,7 +336,7 @@ function optionalCustomer(req) {
 app.get('/api/restaurants', (req, res) => {
   const { cuisine, search, featured } = req.query;
   // Only real, onboarded restaurants (ones with a merchant account) are listed
-  let query = 'SELECT r.* FROM restaurants r WHERE r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL)';
+  let query = 'SELECT r.* FROM restaurants r WHERE r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) AND r.approved != 0';
   const params = [];
 
   if (cuisine) {
@@ -335,7 +362,8 @@ app.get('/api/restaurants', (req, res) => {
 // Get single restaurant with menu
 app.get('/api/restaurants/:id', (req, res) => {
   const restaurant = db.prepare('SELECT r.* FROM restaurants r WHERE r.id = ? AND r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL)').get(req.params.id);
-  if (!restaurant) {
+  // Waiting for approval: only the restaurant itself can open its page
+  if (!restaurant || (restaurant.approved === 0 && !ownsRestaurant(req, restaurant.id))) {
     return res.status(404).json({ error: 'Restaurant not found' });
   }
 
@@ -351,7 +379,7 @@ app.get('/api/restaurants/:id', (req, res) => {
 
   // Other locations of the same brand ("The Chai Bar — King George" / "— Scott Road"), for the location picker
   const brandOf = (n) => String(n || '').split(/\s+[—–-]\s+/)[0].trim().toLowerCase();
-  const locations = db.prepare('SELECT r.id, r.name, r.address, r.delivery_time FROM restaurants r WHERE r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) ORDER BY r.name ASC').all()
+  const locations = db.prepare('SELECT r.id, r.name, r.address, r.delivery_time FROM restaurants r WHERE r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) AND r.approved != 0 ORDER BY r.name ASC').all()
     .filter(r => brandOf(r.name) === brandOf(restaurant.name))
     .map(r => ({ id: r.id, name: r.name, label: String(r.name).split(/\s+[—–-]\s+/)[1] || r.address || r.name, address: r.address || '', delivery_time: r.delivery_time || '' }));
   const myPhone = rewards.customerPhone(optionalCustomer(req));
@@ -369,7 +397,7 @@ app.get('/api/search', (req, res) => {
     FROM menu_items mi
     JOIN restaurants r ON mi.restaurant_id = r.id
     WHERE (mi.name LIKE ? OR mi.description LIKE ? OR mi.category LIKE ?)
-      AND r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) AND mi.available != 0
+      AND r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) AND r.approved != 0 AND mi.available != 0
     LIMIT 20
   `).all(term, term, term);
 
@@ -445,7 +473,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     return res.status(400).json({ error: 'Phone number is required for walk-up pickup' });
   }
 
-  const restaurant = db.prepare('SELECT r.* FROM restaurants r WHERE r.id = ? AND r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL)').get(restaurant_id);
+  const restaurant = db.prepare('SELECT r.* FROM restaurants r WHERE r.id = ? AND r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) AND r.approved != 0').get(restaurant_id);
   if (!restaurant) {
     return res.status(404).json({ error: 'This restaurant is not taking orders' });
   }
@@ -601,7 +629,8 @@ app.post('/api/merchants/:id/phone-orders', auth.authMiddleware, requireRestaura
   if (phoneDigits.length !== 10) return res.status(400).json({ error: 'Enter a 10-digit phone number' });
 
   const reqItems = Array.isArray(req.body.items) ? req.body.items.slice(0, 60) : [];
-  if (!reqItems.length) return res.status(400).json({ error: 'Add at least one item' });
+  const wantsReward = Boolean(req.body.reward_item_id);
+  if (!reqItems.length && !wantsReward) return res.status(400).json({ error: 'Add at least one item' });
 
   // Prices always come from the menu, never from the request
   const items = [];
@@ -620,9 +649,17 @@ app.post('/api/merchants/:id/phone-orders', auth.authMiddleware, requireRestaura
     items.push({ id: ri.option ? `${mi.id}::${ri.option}` : mi.id, name, price, quantity, category: mi.category || '' });
   }
 
+  // Staff can add the caller's free reward item (their points are checked here)
+  let claim = null;
+  if (wantsReward) {
+    claim = rewards.claimLine(restaurant, phoneDigits, String(req.body.reward_item_id));
+    if (claim.error) return res.status(400).json({ error: claim.error });
+  }
   const subtotal = Math.round(items.reduce((s2, it) => s2 + it.price * it.quantity, 0) * 100) / 100;
+  if (claim) items.push(claim.line);
   const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
-  const service_fee = PHONE_ORDER_FEE;
+  const freeOrder = subtotal === 0;
+  const service_fee = freeOrder ? 0 : PHONE_ORDER_FEE;
   const total = Math.round((subtotal + tax + service_fee) * 100) / 100;
   const orderId = uuidv4();
   const pickupCode = generatePickupCode(customer_name);
@@ -636,19 +673,24 @@ app.post('/api/merchants/:id/phone-orders', auth.authMiddleware, requireRestaura
   `).run(orderId, restaurant.id, JSON.stringify(items), subtotal, tax, service_fee, total,
     type, pickupCode, customer_name, phoneDigits, note);
   db.prepare('UPDATE orders SET pay_method = ? WHERE id = ?').run(payMethod === 'pickup' ? 'tap' : payMethod, orderId);
+  if (claim) {
+    db.prepare('UPDATE orders SET reward_value = ? WHERE id = ?').run(claim.value, orderId);
+    rewards.recordRedeem(restaurant, phoneDigits, orderId, claim.points);
+  }
+  if (freeOrder) db.prepare("UPDATE orders SET payment_status = 'paid', pay_method = 'reward' WHERE id = ?").run(orderId);
 
   sms.notifyPhoneOrderPlaced({
     id: orderId, customer_name, customer_phone: phoneDigits,
-    restaurant_name: restaurant.name, pickup_code: pickupCode, total, payLink: payMethod === 'link', cash: payMethod === 'cash',
+    restaurant_name: restaurant.name, pickup_code: pickupCode, total, payLink: payMethod === 'link' && !freeOrder, cash: payMethod === 'cash' && !freeOrder,
   }).catch(() => {});
   clover.pushOrder({
     pickup_code: pickupCode, items, subtotal, tax, service_fee, total,
-    customer_name, note, restaurant_name: restaurant.name, restaurant_id: restaurant.id, unpaid: true, pay_method: payMethod,
+    customer_name, note, restaurant_name: restaurant.name, restaurant_id: restaurant.id, unpaid: !freeOrder, pay_method: payMethod,
   }).then(cid => {
     if (typeof cid === 'string') db.prepare('UPDATE orders SET clover_order_id = ? WHERE id = ?').run(cid, orderId);
   }).catch(() => {});
 
-  res.status(201).json({ id: orderId, pickup_code: pickupCode, subtotal, tax, service_fee, total, items, status: 'preparing', payment_status: 'unpaid', source: 'phone', pay_method: payMethod });
+  res.status(201).json({ id: orderId, pickup_code: pickupCode, subtotal, tax, service_fee, total, items, status: 'preparing', payment_status: freeOrder ? 'paid' : 'unpaid', source: 'phone', pay_method: freeOrder ? 'reward' : payMethod });
 });
 
 // Staff confirm a phone order was paid (card tapped on the terminal)
@@ -1221,7 +1263,7 @@ app.post('/api/merchants/register', authLimiter, (req, res) => {
     name, cuisine, description, address, image,
     delivery_time, delivery_fee, min_order,
     greeting, pickup_instructions, menuItems,
-    email, password,
+    email: email_, password,
   } = req.body;
 
   if (!name || !cuisine) {
@@ -1251,6 +1293,9 @@ app.post('/api/merchants/register', authLimiter, (req, res) => {
   );
   // New restaurants pay their own card processing fees (same as on their terminal)
   db.prepare("UPDATE restaurants SET processing_fee_payer = 'restaurant' WHERE id = ?").run(restaurantId);
+  // Held for approval when an approver is set up; otherwise live at once (as before)
+  const pending = approvalOn();
+  db.prepare('UPDATE restaurants SET approved = ? WHERE id = ?').run(pending ? 0 : 1, restaurantId);
 
   // Add menu items (skip items with no name or invalid price)
   if (menuItems && menuItems.length) {
@@ -1280,15 +1325,24 @@ app.post('/api/merchants/register', authLimiter, (req, res) => {
 
   // Create merchant account if email + password provided
   let authResult = null;
-  if (email && password) {
-    authResult = auth.registerMerchant(email, password, restaurantId);
+  if (email_ && password) {
+    authResult = auth.registerMerchant(email_, password, restaurantId);
     if (authResult.error) {
       return res.status(409).json({ error: authResult.error });
     }
   }
 
+  if (pending) {
+    const token = require('jsonwebtoken').sign({ approve: restaurantId }, process.env.JWT_SECRET || 'app-thru-dev-secret-change-in-production', { expiresIn: '60d' });
+    const link = `${PUBLIC_URL}/api/admin/approve?token=${token}`;
+    console.log(`[approve] new sign-up waiting: ${name} (${restaurantId}) - approve link: ${link}`);
+    email.sendEmail(ADMIN_EMAIL, `New restaurant waiting for approval: ${name}`,
+      `<h2 style="margin:0 0 8px">${esc(name)}</h2><p>${esc(cuisine)}${address ? ' · ' + esc(address) : ''}</p><p>Signed up by: ${esc(email_ || 'no email given')}</p><p>Menu items: ${items.length}</p><p><a href="${link}" style="display:inline-block;background:#141414;color:#fff;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700">Approve this restaurant</a></p><p style="color:#777;font-size:13px">Until you approve it, customers cannot see it. To decline, do nothing.</p>`).catch(() => {});
+  }
+
   res.status(201).json({
-    restaurant,
+    pending,
+    restaurant: db.prepare('SELECT * FROM restaurants WHERE id = ?').get(restaurantId),
     menuItems: items,
     merchant: authResult?.merchant || null,
     token: authResult?.token || null,

@@ -170,7 +170,7 @@ function mine(restaurant, phone) {
 function wallet(customer) {
   const phone = customerPhone(customer);
   if (!phone) return { phone_known: false, places: [] };
-  const all = db.prepare('SELECT r.* FROM restaurants r WHERE r.rewards_enabled = 1 AND r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) ORDER BY r.name ASC').all();
+  const all = db.prepare('SELECT r.* FROM restaurants r WHERE r.rewards_enabled = 1 AND r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) AND r.approved != 0 ORDER BY r.name ASC').all();
   const groups = new Map();
   for (const r of all) {
     const g = groupKey(r);

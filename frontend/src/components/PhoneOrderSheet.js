@@ -28,6 +28,21 @@ export default function PhoneOrderSheet({ restaurantId, onClose, onCreated }) {
   const [done, setDone] = useState(null);
   const [flash, setFlash] = useState('');
   const [step, setStep] = useState('items'); // items -> details
+  // The caller's reward points (looked up from their phone number)
+  const [rw, setRw] = useState(null);
+  const [rewardItem, setRewardItem] = useState('');
+  const phoneDigits = phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  useEffect(() => {
+    if (phoneDigits.length !== 10) { setRw(null); setRewardItem(''); return undefined; }
+    let off = false;
+    const t = setTimeout(() => {
+      fetch('/api/rewards/balance', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ restaurant_id: restaurantId, phone: phoneDigits }) })
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => { if (off) return; setRw(d && d.enabled ? d : null); if (!d || !d.can_claim) setRewardItem(''); })
+        .catch(() => {});
+    }, 400);
+    return () => { off = true; clearTimeout(t); };
+  }, [restaurantId, phoneDigits]);
   const orderRef = useRef(null);
   const qtyOf = (itemId) => lines.filter(l => l.menu_item_id === itemId).reduce((n, l) => n + l.quantity, 0);
   const pulse = (txt) => { setFlash(txt); clearTimeout(pulse.t); pulse.t = setTimeout(() => setFlash(''), 1200); };
@@ -95,6 +110,7 @@ export default function PhoneOrderSheet({ restaurantId, onClose, onCreated }) {
           customer_name: name.trim(), customer_phone: phone, note: note.trim(),
           order_type: orderType, pay_method: payMethod,
           items: lines.map(l => ({ menu_item_id: l.menu_item_id, option: l.option, quantity: l.quantity })),
+          reward_item_id: rewardItem || undefined,
         }),
       });
       const d = await r.json().catch(() => ({}));
@@ -128,7 +144,7 @@ export default function PhoneOrderSheet({ restaurantId, onClose, onCreated }) {
     <div className="po-overlay" onClick={onClose}>
       <div className="po-sheet" onClick={e => e.stopPropagation()}>
         <div className="po-head">
-          <h2>📞 New phone order <small>{step === 'items' ? 'Step 1 of 2 · Items' : 'Step 2 of 2 · Customer & payment'}</small></h2>
+          <h2>New phone order <small>{step === 'items' ? 'Step 1 of 2 · Items' : 'Step 2 of 2 · Customer & payment'}</small></h2>
           <button className="po-x" onClick={onClose} aria-label="Close">×</button>
         </div>
 
@@ -181,16 +197,33 @@ export default function PhoneOrderSheet({ restaurantId, onClose, onCreated }) {
               <div className="po-fields">
                 <input className="po-input" placeholder="Customer name" value={name} onChange={e => setName(e.target.value)} />
                 <input className="po-input" type="tel" inputMode="tel" placeholder="Phone (10 digits)" value={phone} onChange={e => setPhone(e.target.value)} />
+                {rw && (
+                  <div className="po-reward">
+                    <strong>{rw.points} points</strong>
+                    {rw.can_claim && rw.items && rw.items.length ? (
+                      <>
+                        <span>{rw.label} ready. Tap one to add it free:</span>
+                        <div className="v2-claim-list">
+                          {rw.items.map(it => (
+                            <button type="button" key={it.id} className={rewardItem === it.id ? 'on' : ''} onClick={() => setRewardItem(rewardItem === it.id ? '' : it.id)}>{it.name}</button>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <span>{rw.to_go} more for a {String(rw.label).toLowerCase()}.</span>
+                    )}
+                  </div>
+                )}
                 <input className="po-input" placeholder="Note for the kitchen (optional)" value={note} onChange={e => setNote(e.target.value)} />
                 <div className="po-seg">
-                  <button type="button" className={orderType === 'pickup' ? 'on' : ''} onClick={() => setOrderType('pickup')}>Pickup</button>
+                  <button type="button" className={orderType === 'pickup' ? 'on' : ''} onClick={() => setOrderType('pickup')}>Takeout</button>
                   <button type="button" className={orderType === 'dinein' ? 'on' : ''} onClick={() => setOrderType('dinein')}>Dine-in</button>
                 </div>
                 <div className="po-paylabel">How will they pay?</div>
                 <div className="po-seg po-seg-3">
-                  <button type="button" className={payMethod === 'pickup' ? 'on' : ''} onClick={() => setPayMethod('pickup')}>💳 Tap at pickup</button>
-                  <button type="button" className={payMethod === 'cash' ? 'on' : ''} onClick={() => setPayMethod('cash')}>💵 Cash at pickup</button>
-                  <button type="button" className={payMethod === 'link' ? 'on' : ''} onClick={() => setPayMethod('link')}>📱 Text pay link</button>
+                  <button type="button" className={payMethod === 'pickup' ? 'on' : ''} onClick={() => setPayMethod('pickup')}>Tap at pickup</button>
+                  <button type="button" className={payMethod === 'cash' ? 'on' : ''} onClick={() => setPayMethod('cash')}>Cash at pickup</button>
+                  <button type="button" className={payMethod === 'link' ? 'on' : ''} onClick={() => setPayMethod('link')}>Text pay link</button>
                 </div>
               </div>
 
@@ -210,7 +243,7 @@ export default function PhoneOrderSheet({ restaurantId, onClose, onCreated }) {
 
         {step === 'items' && (
           <div className="po-nextbar">
-            <span>{count ? `🧾 ${count} item${count === 1 ? '' : 's'} · $${total.toFixed(2)}` : 'Tap items to add them'}</span>
+            <span>{count ? `${count} item${count === 1 ? '' : 's'} · $${total.toFixed(2)}` : 'Tap items to add them'}</span>
             <button type="button" className="po-next" disabled={!count} onClick={() => { setError(''); setStep('details'); }}>Next →</button>
           </div>
         )}

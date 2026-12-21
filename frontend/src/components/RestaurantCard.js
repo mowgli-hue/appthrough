@@ -11,7 +11,7 @@ function RestaurantCard({ restaurant }) {
       <div className="restaurant-card-info">
         <h3>{restaurant.name}</h3>
         <div className="restaurant-meta">
-          <span className="rating">⭐ {restaurant.rating}</span>
+          <span className="rating">{restaurant.rating}</span>
           <span className="dot">·</span>
           <span>{restaurant.cuisine}</span>
           <span className="dot">·</span>

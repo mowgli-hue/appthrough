@@ -194,6 +194,8 @@ function MerchantDashboard() {
         </div>
       </div>
 
+      {restaurant.approved === 0 && <div className="rm-pending" style={{ marginBottom: 16 }}><strong>Waiting for approval</strong><span>Customers cannot see your restaurant yet. We will email you as soon as it is live.</span></div>}
+
       {phoneOpen && <PhoneOrderSheet restaurantId={id} onClose={() => setPhoneOpen(false)} onCreated={onPhoneCreated} />}
 
       {/* Today at a glance */}

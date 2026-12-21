@@ -221,4 +221,7 @@ once('chaibar_contact_phone_v1', () => {
   db.prepare("UPDATE restaurants SET contact_phone = '6044960508' WHERE name LIKE 'The Chai Bar%'").run();
 });
 
+// New restaurants wait for App-Thru's approval before customers can see them (existing ones stay live)
+if (!rcols.includes('approved')) db.exec('ALTER TABLE restaurants ADD COLUMN approved INTEGER DEFAULT 1');
+
 module.exports = db;

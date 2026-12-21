@@ -129,17 +129,17 @@ function MerchantRegister() {
   };
 
   return (
-    <div className="register-page">
+    <div className="register-page rs">
       <div className="register-container">
         <div className="register-header">
-          <h1>Join App-Thru</h1>
-          <p>Set up walk-up ordering for your restaurant in minutes. No hardware needed — just a tablet and a dream.</p>
+          <h1>Put your restaurant on App-Thru</h1>
+          <p>Customers order ahead on their phone and walk up when it is ready. No hardware and no monthly fee. It takes about ten minutes.</p>
         </div>
 
         <div className="register-steps">
           <div className={`register-step-dot ${step >= 1 ? 'active' : ''}`}>1. Restaurant</div>
           <div className={`register-step-dot ${step >= 2 ? 'active' : ''}`}>2. Menu</div>
-          <div className={`register-step-dot ${step >= 3 ? 'active' : ''}`}>3. Launch</div>
+          <div className={`register-step-dot ${step >= 3 ? 'active' : ''}`}>3. Review</div>
         </div>
 
         {step === 1 && (
@@ -202,7 +202,7 @@ function MerchantRegister() {
               </label>
             </div>
 
-            <h3 style={{ marginTop: '1rem' }}>Kiosk & Greeting Settings (optional)</h3>
+            <h3 style={{ marginTop: '1rem' }}>Optional extras</h3>
 
             <label className="reg-label">
               AI Greeting
@@ -229,7 +229,7 @@ function MerchantRegister() {
             <p className="reg-hint">Add the items customers can order from your kiosk. You can edit these anytime later.</p>
 
             <div className="menu-import">
-              <h3>⚡ Import your existing menu</h3>
+              <h3>Import your existing menu</h3>
               <p className="reg-hint">Paste a link to your menu page (or a PDF link), or upload a menu PDF — we'll pull in the items automatically so you don't have to type them.</p>
               <div className="menu-import-row">
                 <input
@@ -246,7 +246,7 @@ function MerchantRegister() {
               <div className="menu-import-or">
                 <span>or</span>
                 <label className="btn-secondary menu-import-file">
-                  📄 Upload menu PDF
+                  Upload menu PDF
                   <input
                     type="file"
                     accept="application/pdf,.pdf"
@@ -330,14 +330,14 @@ function MerchantRegister() {
 
         {step === 3 && (
           <div className="register-card">
-            <h2>Review &amp; Launch</h2>
+            <h2>Review and submit</h2>
 
             <div className="review-section">
               <h3>{info.name}</h3>
               <p>{info.cuisine} {info.description && `— ${info.description}`}</p>
-              {info.address && <p>📍 {info.address}</p>}
-              <p>⏱️ {info.delivery_time} · 💰 ${parseFloat(info.delivery_fee || 0).toFixed(2)} delivery fee</p>
-              {info.greeting && <p>🤖 Greeting: "{info.greeting}"</p>}
+              {info.address && <p>{info.address}</p>}
+              <p>{info.delivery_time} · ${parseFloat(info.delivery_fee || 0).toFixed(2)} delivery fee</p>
+              {info.greeting && <p>Greeting: "{info.greeting}"</p>}
             </div>
 
             <div className="review-section">
@@ -345,7 +345,7 @@ function MerchantRegister() {
               <div className="review-menu">
                 {menuItems.filter(i => i.name.trim() && parseFloat(i.price) > 0).map((item, i) => (
                   <div key={i} className="review-menu-item">
-                    <span>{item.popular && '⭐ '}{item.name}</span>
+                    <span>{item.popular && ''}{item.name}</span>
                     <span>${parseFloat(item.price).toFixed(2)}</span>
                   </div>
                 ))}
@@ -353,15 +353,12 @@ function MerchantRegister() {
             </div>
 
             <div className="review-section review-whatyouget">
-              <h3>What you get</h3>
+              <h3>What happens next</h3>
               <ul>
-                <li>📺 <strong>Outdoor kiosk screen</strong> — deploy on any tablet</li>
-                <li>🎤 <strong>AI voice agent</strong> — takes orders by speaking</li>
-                <li>📱 <strong>Phone notifications</strong> — texts customers when ready</li>
-                <li>🚶 <strong>Camera sensor</strong> — auto-detects walk-ups</li>
-                <li>🍳 <strong>Kitchen queue</strong> — staff marks orders ready</li>
-                <li>💰 <strong>Upsell engine</strong> — suggests add-ons automatically</li>
-                <li>📊 <strong>Dashboard</strong> — track orders and revenue</li>
+                <li><strong>We review your restaurant</strong>, usually within one business day, and email you when it is live.</li>
+                <li><strong>You get your ordering page and QR signs</strong> for the counter and tables.</li>
+                <li><strong>Orders ring on your phone or tablet</strong>, and we text customers when their order is ready.</li>
+                <li><strong>No monthly fee.</strong> App-Thru charges $0.99 per order paid in the app, plus normal card processing.</li>
               </ul>
             </div>
 
@@ -370,7 +367,7 @@ function MerchantRegister() {
             <div className="reg-actions">
               <button className="btn-secondary" onClick={() => setStep(2)}>← Back</button>
               <button className="btn-primary btn-large" onClick={handleSubmit} disabled={submitting}>
-                {submitting ? 'Setting up...' : '🚀 Launch on App-Thru'}
+                {submitting ? 'Sending…' : 'Submit my restaurant'}
               </button>
             </div>
           </div>

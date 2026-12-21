@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import QRLib from 'qrcode';
 import QRCode from '../components/QRCode';
+import Icon from '../components/Icon';
+import { authHeaders } from '../utils/auth';
 
 function SetupGuide() {
   const { id } = useParams();
@@ -10,7 +12,7 @@ function SetupGuide() {
   const [copied, setCopied] = useState('');
 
   useEffect(() => {
-    fetch(`/api/restaurants/${id}`)
+    fetch(`/api/restaurants/${id}`, { headers: { ...authHeaders() } })
       .then(r => r.json())
       .then(data => { setRestaurant(data); setLoading(false); });
   }, [id]);
@@ -57,8 +59,9 @@ function SetupGuide() {
 
   return (
     <div className="setup-page">
+      {restaurant.approved === 0 && <div className="rm-pending" style={{ marginBottom: 16 }}><strong>Thank you. Your restaurant is waiting for approval</strong><span>We review every new restaurant before customers can see it, usually within one business day. We will email you when you are live. You can finish setting up below in the meantime.</span></div>}
       <div className="setup-header">
-        <span className="setup-check">✅</span>
+        <span className="setup-check"><Icon name="check" size={28} /></span>
         <h1>{restaurant.name} is live on App-Thru!</h1>
         <p>Follow these steps to get your outdoor kiosk up and running in 15 minutes.</p>
       </div>
@@ -67,10 +70,10 @@ function SetupGuide() {
         <h2>Your Links</h2>
         <div className="setup-url-grid">
           {[
-            { label: 'Kiosk Screen', icon: '📺', url: `${baseUrl}/kiosk/${id}`, desc: 'Open this on the outdoor tablet' },
-            { label: 'Kitchen Queue', icon: '🍳', url: `${baseUrl}/kitchen`, desc: 'Open this on a screen in the kitchen' },
-            { label: 'Dashboard', icon: '📊', url: `${baseUrl}/merchant/${id}`, desc: 'Track orders and revenue' },
-            { label: 'Settings', icon: '⚙️', url: `${baseUrl}/admin/${id}`, desc: 'Change greeting, instructions' },
+            { label: 'Kiosk Screen', icon: '', url: `${baseUrl}/kiosk/${id}`, desc: 'Open this on the outdoor tablet' },
+            { label: 'Kitchen Queue', icon: '', url: `${baseUrl}/kitchen`, desc: 'Open this on a screen in the kitchen' },
+            { label: 'Dashboard', icon: '', url: `${baseUrl}/merchant/${id}`, desc: 'Track orders and revenue' },
+            { label: 'Settings', icon: '', url: `${baseUrl}/admin/${id}`, desc: 'Change greeting, instructions' },
           ].map(link => (
             <div key={link.label} className="setup-url-card">
               <span className="setup-url-icon">{link.icon}</span>
@@ -105,7 +108,7 @@ function SetupGuide() {
             <code>{`${baseUrl}/kiosk/${id}`}</code>
           </div>
         </div>
-        <button className="btn-primary" onClick={printSigns}>🖨️ Print QR signs</button>
+        <button className="btn-primary" onClick={printSigns}>Print QR signs</button>
       </div>
 
 
@@ -175,7 +178,7 @@ function SetupGuide() {
         <div className="setup-step">
           <div className="setup-step-num">6</div>
           <div className="setup-step-content">
-            <h3>You're live! 🎉</h3>
+            <h3>{restaurant.approved === 0 ? 'Almost there' : 'You are live'}</h3>
             <p>
               The kiosk shows a food slideshow when idle. When a customer walks up,
               the camera sensor detects them and the AI starts taking their order.
@@ -211,10 +214,10 @@ function SetupGuide() {
 
       <div className="setup-actions">
         <Link to={`/kiosk/${id}`} className="landing-btn-primary" target="_blank">
-          📺 Preview Your Kiosk
+          Preview Your Kiosk
         </Link>
         <Link to={`/merchant/${id}`} className="landing-btn-secondary">
-          📊 Go to Dashboard
+          Go to Dashboard
         </Link>
       </div>
     </div>

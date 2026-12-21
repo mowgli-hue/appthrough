@@ -20,6 +20,8 @@ const P = {
   home: <path d="M4 11l8-7 8 7v8.5a.5.5 0 0 1-.5.5H14v-6h-4v6H4.5a.5.5 0 0 1-.5-.5z" />,
   list: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   bag: <><path d="M5 8h14l-1 12H6z" /><path d="M9 8V7a3 3 0 0 1 6 0v1" /></>,
+  wave: <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />,
+  card: <><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18" /></>,
   undo: <><path d="M8 8H4V4" /><path d="M4.5 8A8.5 8.5 0 1 1 3.5 12" /></>,
 };
 

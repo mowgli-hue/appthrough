@@ -908,3 +908,43 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .ah-loc strong { font-size: .98rem; }
 .ah-loc small { font-size: .8rem; color: #6b655d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ah-loc em { font-style: normal; font-size: .78rem; font-weight: 700; color: #6b655d; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+
+/* Welcome (first launch of the app) */
+.wl { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; background: #faf7f2; color: #141414; display: flex; flex-direction: column; align-items: center; padding: calc(18px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom)); }
+.wl-skip { align-self: flex-end; border: 0; background: transparent; font: inherit; font-weight: 700; color: #6b655d; padding: 8px; cursor: pointer; }
+.wl-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; max-width: 340px; animation: page-in .3s ease-out; }
+.wl-ic { width: 96px; height: 96px; border-radius: 50%; background: #f26b1d; color: #fff; display: grid; place-items: center; margin-bottom: 10px; }
+.wl h1 { font-family: var(--at-serif); font-weight: 700; font-size: 1.9rem; line-height: 1.1; letter-spacing: -.02em; margin: 0; }
+.wl p { margin: 0; color: #6b655d; font-size: 1.02rem; line-height: 1.5; }
+.wl-dots { display: flex; gap: 8px; margin: 18px 0; }
+.wl-dots i { width: 8px; height: 8px; border-radius: 50%; background: #d9d2c6; transition: background .2s, width .2s; }
+.wl-dots i.on { background: #141414; width: 22px; border-radius: 8px; }
+.wl-btn { width: 100%; max-width: 380px; height: 56px; border: 0; border-radius: 16px; background: #141414; color: #fff; font: inherit; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+
+/* Waiting-for-approval notice, and the caller's reward on a phone order */
+.rm-pending { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: #fff4e5; border: 1.5px solid #f59e0b; color: #7a3d06; font-size: .9rem; line-height: 1.45; margin-bottom: 12px; }
+.rm-pending strong { font-size: 1rem; }
+.po-reward { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: #fff8f2; border: 1.5px solid #f7c9a8; font-size: .9rem; }
+
+/* Restaurant sign-up */
+.register-page.rs { max-width: 760px; padding-bottom: 80px; }
+.rs .register-container { max-width: none; padding: 0; }
+.rs .register-header { text-align: left; margin: 0 0 18px; padding: 6px 2px 0; }
+.rs .register-header h1 { font-size: 1.9rem; }
+.rs .register-header p { margin: 8px 0 0; color: #6b655d; font-size: 1rem; line-height: 1.5; max-width: 560px; }
+.rs .register-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #ede7de; border-radius: 14px; padding: 4px; margin: 0 0 16px; }
+.rs .register-step-dot { border: 0; border-radius: 10px; padding: 10px 6px; text-align: center; font-weight: 700; font-size: .86rem; color: #8a847c; background: transparent; }
+.rs .register-step-dot.active { background: #fff; color: #141414; box-shadow: 0 1px 3px rgba(20,20,20,.1); }
+.rs .register-card { background: #fff; border: 1.5px solid #ede7de; border-radius: 20px; padding: 20px 16px; box-shadow: none; }
+.rs .register-card h2 { font-family: var(--at-serif); font-weight: 700; font-size: 1.35rem; letter-spacing: -.01em; margin: 0 0 14px; color: #141414; }
+.rs .reg-label { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; font-weight: 700; font-size: .92rem; color: #141414; }
+.rs .reg-label input, .rs .reg-label select, .rs .reg-label textarea, .rs .menu-builder input, .rs .menu-builder select, .rs .menu-import input { width: 100%; box-sizing: border-box; min-height: 48px; border: 1.5px solid #e2dbd0; border-radius: 12px; background: #fff; font: inherit; font-weight: 500; font-size: 1rem; color: #141414; padding: 12px 14px; }
+.rs .reg-label input:focus, .rs .reg-label select:focus, .rs .reg-label textarea:focus { border-color: #141414; outline: none; box-shadow: 0 0 0 3px rgba(20,20,20,.07); }
+.rs .reg-row { display: grid; grid-template-columns: 1fr; gap: 0 12px; }
+@media (min-width: 620px) { .rs .reg-row { grid-template-columns: repeat(3, 1fr); } }
+.rs .reg-hint { color: #6b655d; font-size: .9rem; line-height: 1.5; }
+.rs .reg-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.rs .reg-actions .btn-primary, .rs .reg-actions .btn-secondary { min-height: 50px; padding: 0 20px; }
+.rs .menu-import, .rs .review-section { background: #faf7f2; border: 1.5px solid #ede7de; border-radius: 16px; padding: 14px; margin: 0 0 14px; }
+.rs .review-whatyouget ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; color: #4a453f; line-height: 1.45; }
+.rs .menu-builder-item { background: #fff; border: 1.5px solid #ede7de; border-radius: 14px; padding: 12px; margin-bottom: 10px; }

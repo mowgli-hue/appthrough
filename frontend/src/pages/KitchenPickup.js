@@ -16,10 +16,11 @@ function KitchenPickup() {
   const [newIds, setNewIds] = useState(() => new Set());
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [restName, setRestName] = useState('');
+  const [pendingApproval, setPendingApproval] = useState(false);
   useEffect(() => {
     const rid = getRestaurantId();
     if (!rid) return;
-    fetch(`/api/restaurants/${rid}`).then(r => (r.ok ? r.json() : null)).then(d => { if (d && d.name) setRestName(d.name); }).catch(() => {});
+    fetch(`/api/restaurants/${rid}`, { headers: { ...authHeaders() } }).then(r => (r.ok ? r.json() : null)).then(d => { if (d && d.name) { setRestName(d.name); setPendingApproval(d.approved === 0); } }).catch(() => {});
   }, []);
   const knownIdsRef = useRef(null); // null until first successful load
   const soundOnRef = useRef(false);
@@ -177,6 +178,7 @@ function KitchenPickup() {
         </button>
       </header>
 
+      {pendingApproval && <div className="rm-pending"><strong>Waiting for approval</strong><span>Customers cannot see your restaurant yet. We will email you as soon as it is live. You can set up your menu and settings in the meantime.</span></div>}
       <div className="rm-seg" role="tablist">
         <button type="button" role="tab" aria-selected={view === 'orders'} className={view === 'orders' ? 'on' : ''} onClick={() => setView('orders')}>Preparing<b>{preparing.length}</b></button>
         <button type="button" role="tab" aria-selected={view === 'ready'} className={view === 'ready' ? 'on' : ''} onClick={() => setView('ready')}>Ready<b>{ready.length}</b></button>

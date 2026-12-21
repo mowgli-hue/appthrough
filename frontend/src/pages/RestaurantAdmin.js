@@ -38,7 +38,7 @@ function RestaurantAdmin() {
 
   useEffect(() => {
     fetch(`/api/merchants/${id}/settings`, { headers: { ...authHeaders() } })
-      .then(r => (r.ok ? r.json() : fetch(`/api/restaurants/${id}`).then(x => x.json())))
+      .then(r => (r.ok ? r.json() : fetch(`/api/restaurants/${id}`, { headers: { ...authHeaders() } }).then(x => x.json())))
       .then(data => {
         setRestaurant(data);
         setForm({

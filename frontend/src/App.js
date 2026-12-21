@@ -30,6 +30,7 @@ import { isNativeApp, getCustomerToken, isGuest, openInBrowser } from './utils/c
 import { initEntry } from './utils/entry';
 import Icon from './components/Icon';
 import Rewards from './pages/Rewards';
+import Welcome, { WELCOMED_KEY } from './pages/Welcome';
 
 initEntry();
 
@@ -89,7 +90,7 @@ function MerchantTabBar() {
 // restaurant (orders, dashboard, settings) happens inside the app.
 const MERCHANT_PATHS = /^\/(register|kiosk|board)/;
 const RESTAURANT_APP_PATHS = /^\/(login|merchant|admin|kitchen|setup)/;
-const OPEN_PATHS = /^\/(signin|privacy|support|delete-account|pay\/|order\/|app$)/;
+const OPEN_PATHS = /^\/(signin|welcome|privacy|support|delete-account|pay\/|order\/|app$)/;
 function NativeGate() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -107,7 +108,10 @@ function NativeGate() {
     // Staff device: reopen straight into the orders screen
     if (pathname === '/' && inRestaurantMode()) { navigate('/kitchen', { replace: true }); return; }
     if (!getCustomerToken() && !isGuest() && !OPEN_PATHS.test(pathname)) {
-      navigate('/signin', { replace: true });
+      // very first launch: a short welcome, then sign in
+      let welcomed = true;
+      try { welcomed = localStorage.getItem(WELCOMED_KEY) === '1'; } catch {}
+      navigate(welcomed ? '/signin' : '/welcome', { replace: true });
     }
   }, [pathname, search, navigate]);
   return null;
@@ -121,7 +125,7 @@ function Shell() {
   const isMerchantArea = /^\/(merchant|admin|kitchen|login|setup)/.test(pathname);
   const isKiosk = pathname.startsWith('/kiosk') || pathname.startsWith('/board');
   const native = isNativeApp();
-  const isAuth = pathname.startsWith('/signin');
+  const isAuth = pathname.startsWith('/signin') || pathname.startsWith('/welcome');
   // Each move to another screen fades in, and a new screen starts at the top
   const mainRef = React.useRef(null);
   const navType = useNavigationType();
@@ -155,6 +159,7 @@ function Shell() {
               <Route path="/app" element={<GetAppPage />} />
               <Route path="/orders" element={<Orders />} />
               <Route path="/rewards" element={<Rewards />} />
+              <Route path="/welcome" element={<Welcome />} />
               <Route path="/kitchen" element={<KitchenPickup />} />
               <Route path="/voice" element={<VoiceOrder />} />
               <Route path="/kiosk" element={<KioskSelect />} />
