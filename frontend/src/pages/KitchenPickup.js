@@ -17,10 +17,25 @@ function KitchenPickup() {
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [restName, setRestName] = useState('');
   const [pendingApproval, setPendingApproval] = useState(false);
+  const [wait, setWait] = useState('');
+  const WAITS = ['5-10 min', '10-15 min', '15-20 min', '20-30 min', '30-45 min'];
+  // The wait time customers see before ordering: change it here when it gets busy
+  const changeWait = async (v) => {
+    const before = wait;
+    setWait(v);
+    const r = await fetch(`/api/restaurants/${getRestaurantId()}/config`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ delivery_time: v }) }).catch(() => null);
+    if (!r || !r.ok) { setWait(before); window.alert('Could not change the wait time. Check your connection and try again.'); }
+  };
+  // "Ready in 15 min" for one order: the customer's order page counts down from it
+  const setEta = async (orderId, minutes) => {
+    setOrders(list => list.map(o => (o.id === orderId ? { ...o, eta_minutes: minutes } : o)));
+    const r = await fetch(`/api/orders/${orderId}/eta`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ minutes }) }).catch(() => null);
+    if (!r || !r.ok) { window.alert('Could not set the time. Check your connection and try again.'); load(); }
+  };
   useEffect(() => {
     const rid = getRestaurantId();
     if (!rid) return;
-    fetch(`/api/restaurants/${rid}`, { headers: { ...authHeaders() } }).then(r => (r.ok ? r.json() : null)).then(d => { if (d && d.name) { setRestName(d.name); setPendingApproval(d.approved === 0); } }).catch(() => {});
+    fetch(`/api/restaurants/${rid}`, { headers: { ...authHeaders() } }).then(r => (r.ok ? r.json() : null)).then(d => { if (d && d.name) { setRestName(d.name); setPendingApproval(d.approved === 0); setWait(d.delivery_time || ''); } }).catch(() => {});
   }, []);
   const knownIdsRef = useRef(null); // null until first successful load
   const soundOnRef = useRef(false);
@@ -179,6 +194,13 @@ function KitchenPickup() {
       </header>
 
       {pendingApproval && <div className="rm-pending"><strong>Waiting for approval</strong><span>Customers cannot see your restaurant yet. We will email you as soon as it is live. You can set up your menu and settings in the meantime.</span></div>}
+      <label className="rm-wait">
+        <span><strong>Wait time customers see</strong><small>Change it any time, for example when it gets busy</small></span>
+        <select value={WAITS.includes(wait) ? wait : ''} onChange={e => e.target.value && changeWait(e.target.value)}>
+          {!WAITS.includes(wait) && <option value="">{wait || 'Not set'}</option>}
+          {WAITS.map(w => <option key={w} value={w}>{w}</option>)}
+        </select>
+      </label>
       <div className="rm-seg" role="tablist">
         <button type="button" role="tab" aria-selected={view === 'orders'} className={view === 'orders' ? 'on' : ''} onClick={() => setView('orders')}>Preparing<b>{preparing.length}</b></button>
         <button type="button" role="tab" aria-selected={view === 'ready'} className={view === 'ready' ? 'on' : ''} onClick={() => setView('ready')}>Ready<b>{ready.length}</b></button>
@@ -237,6 +259,15 @@ function KitchenPickup() {
                   <div className="rm-unpaid" onClick={e => e.stopPropagation()}>
                     <span>Collect <strong>${Number(order.total).toFixed(2)}</strong> by {payWord(order) === 'CASH' ? 'cash' : 'tap'} at pickup</span>
                     <button type="button" onClick={() => markPaid(order.id, order.pay_method === 'cash' ? 'cash' : 'tap')}>Mark paid</button>
+                  </div>
+                )}
+                {order.status === 'preparing' && !late(order) && (
+                  <div className="rm-eta" onClick={e => e.stopPropagation()}>
+                    <span>Ready in</span>
+                    {[5, 10, 15, 20, 30].map(m => (
+                      <button type="button" key={m} className={Number(order.eta_minutes) === m ? 'on' : ''} onClick={() => setEta(order.id, m)}>{m}</button>
+                    ))}
+                    <span>min</span>
                   </div>
                 )}
                 <div className="rm-actions" onClick={e => e.stopPropagation()}>

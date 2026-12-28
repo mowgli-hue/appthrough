@@ -706,6 +706,17 @@ app.post('/api/orders/:id/mark-paid', auth.authMiddleware, (req, res) => {
   res.json({ id: order.id, payment_status: 'paid_in_store', pay_method: how || order.pay_method });
 });
 
+// Staff tell the customer how long this order will take
+app.patch('/api/orders/:id/eta', auth.authMiddleware, (req, res) => {
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
+  if (!order) return res.status(404).json({ error: 'Order not found' });
+  if (order.restaurant_id !== req.merchant.restaurantId) return res.status(403).json({ error: 'You do not have access to this order' });
+  const minutes = Math.max(1, Math.min(180, parseInt(req.body && req.body.minutes, 10) || 0));
+  if (!minutes) return res.status(400).json({ error: 'Choose a time' });
+  db.prepare("UPDATE orders SET eta_minutes = ?, eta_set_at = datetime('now') WHERE id = ?").run(minutes, order.id);
+  res.json({ id: order.id, eta_minutes: minutes });
+});
+
 // Update order status (e.g. staff marking as ready / picked up)
 app.patch('/api/orders/:id/status', auth.authMiddleware, (req, res) => {
   const { status } = req.body;
@@ -788,7 +799,7 @@ app.get('/api/pickup-orders', auth.authMiddleware, async (req, res) => {
 // Get order by ID (includes queue position + ETA for pickup orders)
 app.get('/api/orders/:id', (req, res) => {
   const order = db.prepare(`
-    SELECT o.*, r.name as restaurant_name, r.image as restaurant_image, r.prep_minutes as restaurant_prep_minutes, COALESCE(NULLIF(r.contact_phone, ''), r.notification_phone) as restaurant_phone
+    SELECT o.*, r.name as restaurant_name, r.image as restaurant_image, r.prep_minutes as restaurant_prep_minutes, r.delivery_time as restaurant_wait, COALESCE(NULLIF(r.contact_phone, ''), r.notification_phone) as restaurant_phone
     FROM orders o
     JOIN restaurants r ON o.restaurant_id = r.id
     WHERE o.id = ?
@@ -807,11 +818,27 @@ app.get('/api/orders/:id', (req, res) => {
         AND status = 'preparing'
         AND restaurant_id = ?
         AND created_at < ?
-    `).get(order.restaurant_id, order.created_at);
+        AND created_at >= datetime(?, '-90 minutes')
+    `).get(order.restaurant_id, order.created_at, order.created_at);
+    // Only orders from the last 90 minutes count as "ahead": old orders that were
+    // never marked ready used to pile up here and pin every estimate at 45 minutes
     order.queue_position = (ahead?.cnt || 0) + 1;
-    // Dish-aware prep (drinks fast, food longer) + 3 min per order ahead, capped
-    const prep = estimatePrepMinutes(order.items);
-    order.estimated_minutes = Math.min(45, prep + (order.queue_position - 1) * 3);
+    const aheadCount = order.queue_position - 1;
+    const sinceMin = (iso) => Math.max(0, (Date.now() - new Date(String(iso).replace(' ', 'T') + (String(iso).endsWith('Z') ? '' : 'Z')).getTime()) / 60000);
+    const wait = String(order.restaurant_wait || '').match(/(\d+)\D+(\d+)|(\d+)/);
+    if (order.eta_minutes > 0 && order.eta_set_at) {
+      // The restaurant set a time for this order: count down from it
+      order.estimated_minutes = Math.max(1, Math.round(order.eta_minutes - sinceMin(order.eta_set_at)));
+      order.eta_by_restaurant = true;
+    } else if (wait) {
+      // The restaurant's own wait time (Settings / Orders screen), counting down, a little longer when busy
+      const lo = parseInt(wait[1] || wait[3], 10), hi = parseInt(wait[2] || wait[3], 10);
+      const target = Math.min(hi + 10, Math.round((lo + hi) / 2) + aheadCount * 2);
+      order.estimated_minutes = Math.max(2, Math.round(target - sinceMin(order.created_at)));
+    } else {
+      // No wait time set: dish-aware guess (drinks fast, food longer) + 3 min per order ahead
+      order.estimated_minutes = Math.min(45, estimatePrepMinutes(order.items) + aheadCount * 3);
+    }
   } else if (order.order_type === 'pickup' && order.status === 'ready') {
     order.queue_position = 0;
     order.estimated_minutes = 0;

@@ -224,4 +224,8 @@ once('chaibar_contact_phone_v1', () => {
 // New restaurants wait for App-Thru's approval before customers can see them (existing ones stay live)
 if (!rcols.includes('approved')) db.exec('ALTER TABLE restaurants ADD COLUMN approved INTEGER DEFAULT 1');
 
+// Time the restaurant promised for one order ("ready in 15 min"), and when they set it
+addCol('eta_minutes', 'INTEGER');
+addCol('eta_set_at', 'DATETIME');
+
 module.exports = db;

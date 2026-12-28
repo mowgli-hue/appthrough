@@ -224,8 +224,8 @@ function OrderConfirmation() {
           <div className="v2-card v2-eta">
             <div className="big">{order.estimated_minutes}<span style={{ fontSize: '.9rem' }}> min</span></div>
             <div>
-              <strong>Estimated wait</strong>
-              <small>{order.queue_position === 1 ? "You're next in line" : `${order.queue_position - 1} order${order.queue_position - 1 === 1 ? '' : 's'} ahead of you`}</small>
+              <strong>{order.eta_by_restaurant ? 'Time from the restaurant' : 'Estimated wait'}</strong>
+              <small>{order.eta_by_restaurant ? 'They are making your order now' : order.queue_position === 1 ? "You're next in line" : `${order.queue_position - 1} order${order.queue_position - 1 === 1 ? '' : 's'} ahead of you`}</small>
             </div>
           </div>
         )}
