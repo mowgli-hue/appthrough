@@ -86,6 +86,21 @@ const importLimiter = rateLimit({
 app.use('/api/', apiLimiter);
 
 // Ensure the authenticated merchant owns the restaurant in :id
+// Same owner, another location: allowed only for phone orders and reading the menu
+function sameBrand(a, b) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const ra = db.prepare('SELECT brand_key FROM restaurants WHERE id = ?').get(a);
+  const rb = db.prepare('SELECT brand_key FROM restaurants WHERE id = ?').get(b);
+  return Boolean(ra && rb && ra.brand_key && ra.brand_key === rb.brand_key);
+}
+function requireBrandAccess(req, res, next) {
+  if (!req.merchant || !sameBrand(req.merchant.restaurantId, req.params.id)) {
+    return res.status(403).json({ error: 'You do not have access to this restaurant' });
+  }
+  next();
+}
+
 function requireRestaurantOwnership(req, res, next) {
   if (!req.merchant || req.merchant.restaurantId !== req.params.id) {
     return res.status(403).json({ error: 'You do not have access to this restaurant' });
@@ -616,7 +631,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
 });
 
 // ---- Phone (call-in) orders: staff enter the order, customer pays by tap at pickup ----
-app.post('/api/merchants/:id/phone-orders', auth.authMiddleware, requireRestaurantOwnership, (req, res) => {
+app.post('/api/merchants/:id/phone-orders', auth.authMiddleware, requireBrandAccess, (req, res) => {
   const restaurant = db.prepare('SELECT * FROM restaurants WHERE id = ?').get(req.params.id);
   if (!restaurant) return res.status(404).json({ error: 'Restaurant not found' });
 
@@ -690,7 +705,8 @@ app.post('/api/merchants/:id/phone-orders', auth.authMiddleware, requireRestaura
     if (typeof cid === 'string') db.prepare('UPDATE orders SET clover_order_id = ? WHERE id = ?').run(cid, orderId);
   }).catch(() => {});
 
-  res.status(201).json({ id: orderId, pickup_code: pickupCode, subtotal, tax, service_fee, total, items, status: 'preparing', payment_status: freeOrder ? 'paid' : 'unpaid', source: 'phone', pay_method: freeOrder ? 'reward' : payMethod });
+  res.status(201).json({ id: orderId, pickup_code: pickupCode, subtotal, tax, service_fee, total, items, status: 'preparing', payment_status: freeOrder ? 'paid' : 'unpaid', source: 'phone', pay_method: freeOrder ? 'reward' : payMethod,
+    restaurant_id: restaurant.id, restaurant_name: restaurant.name, wait: restaurant.delivery_time || '' });
 });
 
 // Staff confirm a phone order was paid (card tapped on the terminal)
@@ -1414,7 +1430,17 @@ app.put('/api/restaurants/:id/menu', auth.authMiddleware, requireRestaurantOwner
 });
 
 // Full menu for the merchant portal (includes sold-out items)
-app.get('/api/merchants/:id/menu', auth.authMiddleware, requireRestaurantOwnership, (req, res) => {
+// The signed-in restaurant plus its other locations (for the phone-order store picker)
+app.get('/api/merchants/:id/locations', auth.authMiddleware, requireRestaurantOwnership, (req, res) => {
+  const me = db.prepare('SELECT id, name, address, delivery_time, brand_key FROM restaurants WHERE id = ?').get(req.params.id);
+  if (!me) return res.status(404).json({ error: 'Restaurant not found' });
+  const rows = me.brand_key
+    ? db.prepare('SELECT id, name, address, delivery_time FROM restaurants WHERE brand_key = ? ORDER BY name ASC').all(me.brand_key)
+    : [me];
+  res.json(rows.map(r => ({ id: r.id, name: r.name, label: String(r.name).split(/\s+[—–-]\s+/)[1] || r.name, address: r.address || '', wait: r.delivery_time || '', mine: r.id === me.id })));
+});
+
+app.get('/api/merchants/:id/menu', auth.authMiddleware, requireBrandAccess, (req, res) => {
   const items = db.prepare('SELECT * FROM menu_items WHERE restaurant_id = ? ORDER BY category, name').all(req.params.id);
   res.json(items);
 });

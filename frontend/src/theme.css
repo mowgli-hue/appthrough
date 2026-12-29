@@ -958,3 +958,8 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .rm-eta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: .82rem; font-weight: 700; color: #6b655d; }
 .rm-eta button { min-width: 44px; height: 40px; border: 1.5px solid #e2dbd0; border-radius: 12px; background: #fff; font: inherit; font-weight: 800; font-size: .92rem; color: #141414; cursor: pointer; }
 .rm-eta button.on { background: #141414; border-color: #141414; color: #fff; }
+
+/* Phone order: choose which location the order is for */
+.po-stores { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; font-size: .82rem; font-weight: 700; color: #6b655d; }
+.po-stores button { border: 1.5px solid #e2dbd0; background: #fff; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 800; font-size: .86rem; color: #141414; cursor: pointer; }
+.po-stores button.on { background: #141414; border-color: #141414; color: #fff; }

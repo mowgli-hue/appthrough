@@ -13,7 +13,17 @@ function parseOptions(item) {
   } catch { return null; }
 }
 
-export default function PhoneOrderSheet({ restaurantId, onClose, onCreated }) {
+export default function PhoneOrderSheet({ restaurantId: ownId, onClose, onCreated }) {
+  // Other locations of the same owner: staff can enter the order for any of them
+  const [stores, setStores] = useState([]);
+  const [restaurantId, setStoreId] = useState(ownId);
+  useEffect(() => {
+    fetch(`/api/merchants/${ownId}/locations`, { headers: { ...authHeaders() } })
+      .then(r => (r.ok ? r.json() : []))
+      .then(list => setStores(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  }, [ownId]);
+  const pickStore = (sid) => { if (sid !== restaurantId) { setStoreId(sid); setLines([]); setRewardItem(''); setMenu([]); } };
   const [menu, setMenu] = useState([]);
   const [query, setQuery] = useState('');
   const [lines, setLines] = useState([]); // { key, menu_item_id, option, name, price, quantity }
@@ -133,7 +143,7 @@ export default function PhoneOrderSheet({ restaurantId, onClose, onCreated }) {
           <p>Total <strong>${Number(done.total).toFixed(2)}</strong> · {done.pay_method === 'link'
             ? 'payment link texted to the customer'
             : done.pay_method === 'cash' ? 'customer pays cash at pickup' : 'customer pays by tap at pickup'}.</p>
-          <p className="po-muted">It's in the queue and on Clover. The customer got a text with their pickup code.</p>
+          <p className="po-muted">{done.restaurant_id && done.restaurant_id !== ownId ? `Sent to ${done.restaurant_name}. It is in their queue` : 'It is in the queue'} and on Clover. The customer got a text with their pickup code.</p>
           <button className="po-primary" onClick={onClose}>Done</button>
         </div>
       </div>
@@ -143,6 +153,14 @@ export default function PhoneOrderSheet({ restaurantId, onClose, onCreated }) {
   return (
     <div className="po-overlay" onClick={onClose}>
       <div className="po-sheet" onClick={e => e.stopPropagation()}>
+        {stores.length > 1 && !done && (
+          <div className="po-stores" role="radiogroup" aria-label="Location for this order">
+            <span>Order for</span>
+            {stores.map(st => (
+              <button type="button" key={st.id} role="radio" aria-checked={st.id === restaurantId} className={st.id === restaurantId ? 'on' : ''} onClick={() => pickStore(st.id)}>{st.label}</button>
+            ))}
+          </div>
+        )}
         <div className="po-head">
           <h2>New phone order <small>{step === 'items' ? 'Step 1 of 2 · Items' : 'Step 2 of 2 · Customer & payment'}</small></h2>
           <button className="po-x" onClick={onClose} aria-label="Close">×</button>

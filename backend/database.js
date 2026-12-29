@@ -228,4 +228,43 @@ if (!rcols.includes('approved')) db.exec('ALTER TABLE restaurants ADD COLUMN app
 addCol('eta_minutes', 'INTEGER');
 addCol('eta_set_at', 'DATETIME');
 
+// Locations that belong to one owner share a brand_key: staff (and the phone
+// assistant) signed in at one location can enter phone orders for the others
+if (!rcols.includes('brand_key')) db.exec('ALTER TABLE restaurants ADD COLUMN brand_key TEXT');
+once('chaibar_brand_v1', () => {
+  db.prepare("UPDATE restaurants SET brand_key = 'the-chai-bar' WHERE name LIKE 'The Chai Bar%' AND approved != 0").run();
+});
+
+// The Chai Bar: bring the menu in line with the BC prices on thechaibar.ca/menu?province=BC
+// [name in App-Thru, old price, BC price]. Only rows still at the old price are changed.
+once('chaibar_bc_menu_v1', () => {
+  const PRICES = [["Aloo Tikki Burger", 6.99, 7.99], ["Fully Loaded Burger", 9.99, 10.99], ["Paneer Noodle Burger", 9.49, 10.49], ["Spicy Paneer Burger", 8.49, 9.49], ["Tikki Noodle Burger", 8.49, 9.49], ["Veg Cheese Burger", 7.99, 8.99], ["Samosa Chaat", 7.99, 8.99], ["Spring Rolls", 9.99, 10.99], ["Tava Tikki Chaat", 9.99, 10.99], ["Veg Samosa 2pcs", 3.99, 4.99], ["Bread Pakora", 6.99, 7.99], ["Mix Pakora Platter", 13.99, 14.99], ["Paneer Pakora", 7.99, 8.99], ["Veg Pakora", 6.99, 7.99], ["Aloo Prantha", 4.49, 5.49], ["Methi Paratha", 4.29, 4.79], ["Cheese Toast", 4.99, 5.99], ["Cold Sandwich", 2.99, 3.99], ["Corn Mayo Sandwich", 7.99, 8.99], ["Grilled Veg Sandwich", 6.99, 7.99], ["Noodle Club Sandwich", 8.99, 9.99], ["Paneer Tka Tak", 7.99, 8.99], ["Special CB Sandwich", 8.99, 9.99], ["Almond Banana Shake", 6.49, 7.49], ["Blueberry Shake", 6.49, 6.99], ["Chocolate Shake", 5.99, 6.99], ["Mango Shake", 6.49, 7.49], ["Oreo Shake", 5.99, 6.99], ["Strawberry Shake", 5.99, 6.99], ["Vanilla Shake", 5.99, 6.99], ["Dahi", 2.49, 2.99], ["Canteen Bread(4pcs)", 5.99, 6.99], ["Brownie Sundae", 5.99, 4.99], ["Desi Biscuits", 4.25, 3.99], ["Fully Loaded Wrap", 9.99, 10.99], ["Spicy Paneer Wrap", 8.99, 9.99], ["Ultimate Veggie Wrap", 7.99, 8.99], ["Veg Noodle Wrap", 8.99, 9.99]];
+  const ADD = [["Green Tea", 2.99, "Chai"], ["Black Coffee", 2.49, "Coffee"], ["Honey", 0.79, "Sides"], ["Biscoff Shake", 6.99, "Shakes"], ["Butterscotch Shake", 6.99, "Shakes"], ["Mango Banana Smoothie", 8.99, "Shakes"], ["Strawberry Banana Smoothie", 8.99, "Shakes"]];
+  const { v4: uuid } = require('uuid');
+  const shops = db.prepare("SELECT id FROM restaurants WHERE name LIKE 'The Chai Bar%'").all();
+  let changed = 0, added = 0;
+  for (const shop of shops) {
+    for (const [name, was, now] of PRICES) {
+      const rows = db.prepare('SELECT id, price, options FROM menu_items WHERE restaurant_id = ? AND lower(name) = lower(?)').all(shop.id, name);
+      for (const it of rows) {
+        if (Math.abs(Number(it.price) - was) > 0.011) continue; // already edited by the restaurant: leave it
+        let options = it.options;
+        try {
+          const o = JSON.parse(it.options || 'null');
+          // sized items (half / full): the smaller size moves to the BC price, the larger size is left alone
+          if (Array.isArray(o) && o.length && Math.abs(Number(o[0].price) - was) < 0.011) { o[0].price = now; options = JSON.stringify(o); }
+        } catch {}
+        db.prepare('UPDATE menu_items SET price = ?, options = ? WHERE id = ?').run(now, options, it.id);
+        changed++;
+      }
+    }
+    for (const [name, price, category] of ADD) {
+      if (db.prepare('SELECT 1 FROM menu_items WHERE restaurant_id = ? AND lower(name) = lower(?)').get(shop.id, name)) continue;
+      db.prepare('INSERT INTO menu_items (id, restaurant_id, name, description, price, image, category, popular) VALUES (?, ?, ?, ?, ?, ?, ?, 0)').run(uuid(), shop.id, name, '', price, '', category);
+      added++;
+    }
+  }
+  console.log(`[menu] The Chai Bar BC prices: ${changed} prices updated, ${added} items added across ${shops.length} locations`);
+});
+
 module.exports = db;
