@@ -48,8 +48,48 @@ function menuOf(restaurantId) {
     });
 }
 
+// A returning caller: their name, what they ordered last time, and their reward points.
+// Looked up by phone number across this owner's locations.
+function callerFor(restaurant, locs, phone) {
+  const d = digits(phone);
+  if (d.length !== 10) return null;
+  const ids = locs.map(l => l.id);
+  const last = db.prepare(`
+    SELECT * FROM orders
+    WHERE restaurant_id IN (${ids.map(() => '?').join(',')})
+      AND status NOT IN ('cancelled', 'awaiting_payment')
+      AND replace(replace(replace(replace(replace(customer_phone, '-', ''), ' ', ''), '(', ''), ')', ''), '+', '') LIKE ?
+    ORDER BY created_at DESC LIMIT 1
+  `).get(...ids, '%' + d);
+  if (!last) return { known: false };
+  const at = locs.find(l => l.id === last.restaurant_id) || restaurant;
+  const menu = menuOf(at.id);
+  let lines = [];
+  try { lines = JSON.parse(last.items || '[]'); } catch {}
+  const items = lines.filter(l => l && !l.reward).map(l => {
+    const [menuId, size] = String(l.id || '').split('::');
+    const mi = menu.find(m => m.id === menuId);
+    return {
+      name: mi ? mi.name : String(l.name || '').replace(/\s*\([^)]*\)\s*$/, ''),
+      ...(size ? { size } : {}),
+      quantity: l.quantity || 1,
+      still_on_menu: Boolean(mi && (!size || mi.sizes.some(s => s.name === size))),
+    };
+  });
+  const out = {
+    known: true,
+    name: String(last.customer_name || '').trim(),
+    last_order: { location: labelOf(at.name), date: String(last.created_at).slice(0, 10), order_type: last.order_type === 'dinein' ? 'dinein' : 'takeout', items },
+  };
+  try {
+    const mine = require('./rewards').mine(at, d);
+    if (mine) out.rewards = { points: mine.points, points_needed: mine.points_needed, reward: mine.label, ready_to_claim: mine.can_claim, note: 'Rewards are claimed in the App-Thru app, not on a call.' };
+  } catch {}
+  return out;
+}
+
 // What the assistant reads before a call: locations, wait times, and the live menu
-function menuFor(restaurant, wanted) {
+function menuFor(restaurant, wanted, callerPhone) {
   const { target, locs } = pickLocation(restaurant, wanted);
   const shown = target || restaurant;
   const items = menuOf(shown.id);
@@ -57,6 +97,7 @@ function menuFor(restaurant, wanted) {
   for (const it of items) (byCat[it.category] = byCat[it.category] || []).push(it);
   return {
     restaurant: String(restaurant.name).split(/\s+[—–-]\s+/)[0],
+    ...(callerPhone ? { caller: callerFor(restaurant, locs, callerPhone) || { known: false } } : {}),
     locations: locs.map(l => ({ name: labelOf(l.name), address: l.address || '', wait_time: l.delivery_time || '' })),
     menu_for: labelOf(shown.name),
     tax: 'GST 5% is added to these prices',

@@ -726,11 +726,16 @@ app.delete('/api/merchants/:id/agent-key', auth.authMiddleware, requireRestauran
   agentApi.removeKey(req.params.id);
   res.json({ ok: true });
 });
-app.get('/api/agent/menu', (req, res) => {
+// GET with ?location=&caller_phone= or POST with the same two fields in the body.
+// With the caller's number, the reply also says who they are and what they ordered last time.
+const agentMenu = (req, res) => {
   const restaurant = agentApi.restaurantForKey(req);
   if (!restaurant) return res.status(401).json({ error: 'Missing or wrong assistant key' });
-  res.json(agentApi.menuFor(restaurant, req.query.location));
-});
+  const q = { ...(req.query || {}), ...(req.body || {}) };
+  res.json(agentApi.menuFor(restaurant, q.location, q.caller_phone || q.phone));
+};
+app.get('/api/agent/menu', agentMenu);
+app.post('/api/agent/menu', agentMenu);
 app.post('/api/agent/orders', (req, res) => {
   const restaurant = agentApi.restaurantForKey(req);
   if (!restaurant) return res.status(401).json({ error: 'Missing or wrong assistant key' });
