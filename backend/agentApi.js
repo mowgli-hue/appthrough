@@ -1,0 +1,119 @@
+// Phone assistant API. A voice agent (for example Grok answering the
+// restaurant's phone) takes the order on the call, then sends it here in plain
+// words: item names, sizes, the location's name. App-Thru matches it to the
+// menu, prices it, and creates a normal phone order on the Orders screen.
+const crypto = require('crypto');
+const db = require('./database');
+
+const digits = (p) => String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+const labelOf = (name) => String(name || '').split(/\s+[—–-]\s+/)[1] || name;
+const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const hash = (k) => crypto.createHash('sha256').update(String(k)).digest('hex');
+
+function createKey(restaurantId) {
+  const key = 'atk_' + crypto.randomBytes(24).toString('hex');
+  db.prepare('UPDATE restaurants SET agent_key_hash = ? WHERE id = ?').run(hash(key), restaurantId);
+  return key; // shown once; only the hash is kept
+}
+function removeKey(restaurantId) {
+  db.prepare('UPDATE restaurants SET agent_key_hash = NULL WHERE id = ?').run(restaurantId);
+}
+function restaurantForKey(req) {
+  const h = req.headers.authorization || '';
+  const key = (h.startsWith('Bearer ') ? h.slice(7) : '') || req.headers['x-agent-key'] || '';
+  if (!String(key).startsWith('atk_')) return null;
+  return db.prepare('SELECT * FROM restaurants WHERE agent_key_hash = ? AND approved != 0').get(hash(key)) || null;
+}
+
+// The key's restaurant plus its other locations (same owner)
+function locationsOf(restaurant) {
+  if (!restaurant.brand_key) return [restaurant];
+  return db.prepare('SELECT * FROM restaurants WHERE brand_key = ? AND approved != 0 ORDER BY name ASC').all(restaurant.brand_key);
+}
+function pickLocation(restaurant, wanted) {
+  const locs = locationsOf(restaurant);
+  if (locs.length === 1) return { target: locs[0], locs };
+  const w = norm(wanted);
+  const target = w ? (locs.find(l => norm(labelOf(l.name)) === w) || locs.find(l => norm(l.name).includes(w) || norm(l.address).includes(w))) : null;
+  return { target, locs };
+}
+
+function menuOf(restaurantId) {
+  return db.prepare('SELECT * FROM menu_items WHERE restaurant_id = ? AND available != 0 ORDER BY category, name').all(restaurantId)
+    .map(mi => {
+      let opts = [];
+      try { opts = JSON.parse(mi.options || '[]'); } catch {}
+      opts = Array.isArray(opts) && opts.length >= 2 ? opts.filter(o => o && o.name).map(o => ({ name: String(o.name), price: Number(o.price) })) : [];
+      return { id: mi.id, name: mi.name, category: mi.category || 'Other', price: Number(mi.price), sizes: opts };
+    });
+}
+
+// What the assistant reads before a call: locations, wait times, and the live menu
+function menuFor(restaurant, wanted) {
+  const { target, locs } = pickLocation(restaurant, wanted);
+  const shown = target || restaurant;
+  const items = menuOf(shown.id);
+  const byCat = {};
+  for (const it of items) (byCat[it.category] = byCat[it.category] || []).push(it);
+  return {
+    restaurant: String(restaurant.name).split(/\s+[—–-]\s+/)[0],
+    locations: locs.map(l => ({ name: labelOf(l.name), address: l.address || '', wait_time: l.delivery_time || '' })),
+    menu_for: labelOf(shown.name),
+    tax: 'GST 5% is added to these prices',
+    items: items.map(it => ({ name: it.name, category: it.category, price: it.price, sizes: it.sizes })),
+    text: Object.entries(byCat).map(([cat, list]) => `${cat}\n` + list.map(it => it.sizes.length
+      ? `- ${it.name}: ${it.sizes.map(s => `${s.name} $${s.price.toFixed(2)}`).join(', ')}`
+      : `- ${it.name}: $${it.price.toFixed(2)}`).join('\n')).join('\n\n'),
+  };
+}
+
+// The order in plain words -> a phone order. Every error says what to fix.
+function placeOrder(restaurant, body, createPhoneOrder) {
+  const { target, locs } = pickLocation(restaurant, body.location);
+  if (!target) return { error: `Say which location the order is for: ${locs.map(l => labelOf(l.name)).join(', ')}.` };
+  const menu = menuOf(target.id);
+  const lines = [];
+  for (const it of Array.isArray(body.items) ? body.items.slice(0, 60) : []) {
+    const want = norm(it && it.name);
+    // Exact name first. Otherwise a shorter way of saying one item ("kadak chai"), but never a guess between several.
+    let mi = menu.find(m => norm(m.name) === want);
+    if (!mi && want) {
+      const close = menu.filter(m => (' ' + norm(m.name) + ' ').includes(' ' + want + ' '));
+      if (close.length > 1) return { error: `"${it.name}" could be ${close.slice(0, 5).map(m => m.name).join(', ')}. Ask the caller which one, then send the exact name.` };
+      mi = close[0];
+    }
+    if (!mi) return { error: `"${(it && it.name) || ''}" is not on the menu at ${labelOf(target.name)}, or is sold out. Offer the closest item that is.` };
+    let option;
+    if (mi.sizes.length) {
+      const s = mi.sizes.find(o => norm(o.name) === norm(it.size));
+      if (!s) return { error: `Ask which size of ${mi.name}: ${mi.sizes.map(o => o.name).join(' or ')}.` };
+      option = s.name;
+    }
+    lines.push({ menu_item_id: mi.id, option, quantity: Math.max(1, Math.min(50, parseInt(it.quantity, 10) || 1)) });
+  }
+  if (!lines.length) return { error: 'There are no items in the order.' };
+  if (digits(body.customer_phone).length !== 10) return { error: "A 10-digit mobile number is needed for the customer's text updates." };
+  const pay = norm(body.pay_method);
+  const out = createPhoneOrder(target, {
+    customer_name: body.customer_name,
+    customer_phone: digits(body.customer_phone),
+    order_type: /dine/.test(norm(body.order_type)) ? 'dinein' : 'pickup',
+    pay_method: /link|text|online/.test(pay) ? 'link' : /cash/.test(pay) ? 'cash' : 'pickup',
+    note: ['Phone assistant', String(body.note || '').trim()].filter(Boolean).join(': ').slice(0, 300),
+    items: lines,
+  });
+  if (out.status !== 201) return { error: out.json.error || 'The order could not be placed.' };
+  const o = out.json;
+  return {
+    placed: true,
+    pickup_code: o.pickup_code,
+    location: labelOf(target.name),
+    items: o.items.map(i => ({ name: i.name, quantity: i.quantity, price: i.price })),
+    subtotal: o.subtotal, tax: o.tax, total: o.total,
+    wait_time: o.wait || '15-20 min',
+    payment: o.pay_method === 'link' ? 'A payment link was texted to the customer.' : o.pay_method === 'cash' ? 'Customer pays cash at the counter.' : 'Customer pays by card at the counter.',
+    say_to_customer: `Your pickup code is ${o.pickup_code}. It will be about ${o.wait || '15 to 20 minutes'}. App-Thru will text you the code now and again when it is ready.`,
+  };
+}
+
+module.exports = { createKey, removeKey, restaurantForKey, menuFor, placeOrder };

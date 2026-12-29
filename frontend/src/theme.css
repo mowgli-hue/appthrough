@@ -963,3 +963,8 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .po-stores { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; font-size: .82rem; font-weight: 700; color: #6b655d; }
 .po-stores button { border: 1.5px solid #e2dbd0; background: #fff; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 800; font-size: .86rem; color: #141414; cursor: pointer; }
 .po-stores button.on { background: #141414; border-color: #141414; color: #fff; }
+
+/* Settings: phone assistant key */
+.rs-key { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border: 1.5px solid #e2dbd0; border-radius: 12px; background: #faf7f2; }
+.rs-key code { font-size: .82rem; word-break: break-all; flex: 1 1 220px; color: #141414; }
+.rs-keystate { font-weight: 500; font-size: .9rem; color: #6b655d; }

@@ -267,4 +267,7 @@ once('chaibar_bc_menu_v1', () => {
   console.log(`[menu] The Chai Bar BC prices: ${changed} prices updated, ${added} items added across ${shops.length} locations`);
 });
 
+// Key a restaurant gives its phone assistant so it can send orders (only a hash is stored)
+if (!rcols.includes('agent_key_hash')) db.exec('ALTER TABLE restaurants ADD COLUMN agent_key_hash TEXT');
+
 module.exports = db;

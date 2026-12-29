@@ -30,6 +30,23 @@ function RestaurantAdmin() {
     clover_token: '',
   });
   const [cloverStatus, setCloverStatus] = useState(null);
+  // Phone assistant key: shown once when created
+  const [agentKey, setAgentKey] = useState('');
+  const [agentKeySet, setAgentKeySet] = useState(false);
+  const [agentMsg, setAgentMsg] = useState('');
+  const createAgentKey = async () => {
+    if (agentKeySet && !window.confirm('Create a new key? The old key stops working straight away.')) return;
+    setAgentMsg('');
+    const r = await fetch(`/api/merchants/${id}/agent-key`, { method: 'POST', headers: { ...authHeaders() } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.key) return setAgentMsg('Could not create a key. Sign in as this restaurant and try again.');
+    setAgentKey(d.key); setAgentKeySet(true);
+  };
+  const removeAgentKey = async () => {
+    if (!window.confirm('Turn off the assistant key? The phone assistant will no longer be able to send orders.')) return;
+    const r = await fetch(`/api/merchants/${id}/agent-key`, { method: 'DELETE', headers: { ...authHeaders() } });
+    if (r.ok) { setAgentKey(''); setAgentKeySet(false); setAgentMsg('Key turned off.'); }
+  };
   const testClover = async () => {
     setCloverStatus({ ok: null, message: 'Testing…' });
     const r = await fetch(`/api/merchants/${id}/clover/test`, { headers: { ...authHeaders() } });
@@ -61,6 +78,7 @@ function RestaurantAdmin() {
           clover_mid: data.clover_mid || '',
           clover_token: data.clover_token || '',
         });
+        setAgentKeySet(Boolean(data.agent_key_set));
         setLoading(false);
       });
   }, [id]);
@@ -267,6 +285,29 @@ function RestaurantAdmin() {
             />
           </label>
 
+        </section>
+
+        <section className="admin-card">
+          <h3>Phone assistant</h3>
+          <p className="rs-sub">Lets a voice assistant that answers your phone send orders to your Orders screen.</p>
+          <div className="admin-label">
+            Assistant key
+            <small>Give this key to whoever sets up your phone assistant. Orders it sends arrive as phone orders, for this location or your other locations. Keep the key private: anyone who has it can place orders.</small>
+            {agentKey ? (
+              <div className="rs-key">
+                <code>{agentKey}</code>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => { navigator.clipboard?.writeText(agentKey); setAgentMsg('Copied.'); }}>Copy</button>
+              </div>
+            ) : (
+              <span className="rs-keystate">{agentKeySet ? 'A key is active. It is only shown when created.' : 'No key yet.'}</span>
+            )}
+            {agentKey && <small>Copy it now. For safety it will not be shown again.</small>}
+            <div className="admin-toggle-row">
+              <button type="button" className="btn-secondary btn-sm" onClick={createAgentKey}>{agentKeySet ? 'Create a new key' : 'Create key'}</button>
+              {agentKeySet && <button type="button" className="btn-secondary btn-sm" onClick={removeAgentKey}>Turn off</button>}
+              {agentMsg && <span>{agentMsg}</span>}
+            </div>
+          </div>
         </section>
 
         <section className="admin-card">

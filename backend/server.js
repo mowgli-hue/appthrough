@@ -6,6 +6,7 @@ const { v4: uuidv4 } = require('uuid');
 const agent = require('./agent');
 const sms = require('./sms');
 const rewards = require('./rewards');
+const agentApi = require('./agentApi');
 const email = require('./email');
 const clover = require('./clover');
 const payments = require('./payments');
@@ -305,7 +306,7 @@ app.get('/api/categories', (req, res) => {
 
 // Get all restaurants (with optional filters)
 // Never expose private restaurant settings on public endpoints
-const PRIVATE_RESTAURANT_FIELDS = ['clover_mid', 'clover_token', 'notification_phone', 'notification_email'];
+const PRIVATE_RESTAURANT_FIELDS = ['clover_mid', 'clover_token', 'notification_phone', 'notification_email', 'agent_key_hash'];
 function publicRestaurant(r) {
   if (!r) return r;
   const out = { ...r };
@@ -631,33 +632,32 @@ app.post('/api/orders', orderLimiter, (req, res) => {
 });
 
 // ---- Phone (call-in) orders: staff enter the order, customer pays by tap at pickup ----
-app.post('/api/merchants/:id/phone-orders', auth.authMiddleware, requireBrandAccess, (req, res) => {
-  const restaurant = db.prepare('SELECT * FROM restaurants WHERE id = ?').get(req.params.id);
-  if (!restaurant) return res.status(404).json({ error: 'Restaurant not found' });
+// A call-in order: entered by staff on the Orders screen, or by the phone assistant
+function createPhoneOrder(restaurant, body) {
 
-  const customer_name = String(req.body.customer_name || '').trim().slice(0, 60);
-  const phoneDigits = String(req.body.customer_phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
-  const note = String(req.body.note || '').trim().slice(0, 300);
-  const type = req.body.order_type === 'dinein' ? 'dinein' : 'pickup';
-  const payMethod = ['link', 'cash'].includes(req.body.pay_method) ? req.body.pay_method : 'pickup';
-  if (!customer_name) return res.status(400).json({ error: "Enter the customer's name" });
-  if (phoneDigits.length !== 10) return res.status(400).json({ error: 'Enter a 10-digit phone number' });
+  const customer_name = String(body.customer_name || '').trim().slice(0, 60);
+  const phoneDigits = String(body.customer_phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  const note = String(body.note || '').trim().slice(0, 300);
+  const type = body.order_type === 'dinein' ? 'dinein' : 'pickup';
+  const payMethod = ['link', 'cash'].includes(body.pay_method) ? body.pay_method : 'pickup';
+  if (!customer_name) return { status: 400, json: { error: "Enter the customer's name" } };
+  if (phoneDigits.length !== 10) return { status: 400, json: { error: 'Enter a 10-digit phone number' } };
 
-  const reqItems = Array.isArray(req.body.items) ? req.body.items.slice(0, 60) : [];
-  const wantsReward = Boolean(req.body.reward_item_id);
-  if (!reqItems.length && !wantsReward) return res.status(400).json({ error: 'Add at least one item' });
+  const reqItems = Array.isArray(body.items) ? body.items.slice(0, 60) : [];
+  const wantsReward = Boolean(body.reward_item_id);
+  if (!reqItems.length && !wantsReward) return { status: 400, json: { error: 'Add at least one item' } };
 
   // Prices always come from the menu, never from the request
   const items = [];
   for (const ri of reqItems) {
     const mi = db.prepare('SELECT * FROM menu_items WHERE id = ? AND restaurant_id = ?').get(ri.menu_item_id, restaurant.id);
-    if (!mi) return res.status(400).json({ error: 'An item is no longer on the menu' });
+    if (!mi) return { status: 400, json: { error: 'An item is no longer on the menu' } };
     let price = Number(mi.price), name = mi.name;
     if (ri.option) {
       let opts = [];
       try { opts = JSON.parse(mi.options || '[]'); } catch {}
       const opt = Array.isArray(opts) ? opts.find(o => o && o.name === ri.option) : null;
-      if (!opt) return res.status(400).json({ error: `Pick a size for ${mi.name}` });
+      if (!opt) return { status: 400, json: { error: `Pick a size for ${mi.name}` } };
       price = Number(opt.price); name = `${mi.name} (${opt.name})`;
     }
     const quantity = Math.min(50, Math.max(1, parseInt(ri.quantity, 10) || 1));
@@ -667,8 +667,8 @@ app.post('/api/merchants/:id/phone-orders', auth.authMiddleware, requireBrandAcc
   // Staff can add the caller's free reward item (their points are checked here)
   let claim = null;
   if (wantsReward) {
-    claim = rewards.claimLine(restaurant, phoneDigits, String(req.body.reward_item_id));
-    if (claim.error) return res.status(400).json({ error: claim.error });
+    claim = rewards.claimLine(restaurant, phoneDigits, String(body.reward_item_id));
+    if (claim.error) return { status: 400, json: { error: claim.error } };
   }
   const subtotal = Math.round(items.reduce((s2, it) => s2 + it.price * it.quantity, 0) * 100) / 100;
   if (claim) items.push(claim.line);
@@ -705,8 +705,37 @@ app.post('/api/merchants/:id/phone-orders', auth.authMiddleware, requireBrandAcc
     if (typeof cid === 'string') db.prepare('UPDATE orders SET clover_order_id = ? WHERE id = ?').run(cid, orderId);
   }).catch(() => {});
 
-  res.status(201).json({ id: orderId, pickup_code: pickupCode, subtotal, tax, service_fee, total, items, status: 'preparing', payment_status: freeOrder ? 'paid' : 'unpaid', source: 'phone', pay_method: freeOrder ? 'reward' : payMethod,
-    restaurant_id: restaurant.id, restaurant_name: restaurant.name, wait: restaurant.delivery_time || '' });
+  return { status: 201, json: { id: orderId, pickup_code: pickupCode, subtotal, tax, service_fee, total, items, status: 'preparing', payment_status: freeOrder ? 'paid' : 'unpaid', source: 'phone', pay_method: freeOrder ? 'reward' : payMethod,
+    restaurant_id: restaurant.id, restaurant_name: restaurant.name, wait: restaurant.delivery_time || '' } };
+}
+
+app.post('/api/merchants/:id/phone-orders', auth.authMiddleware, requireBrandAccess, (req, res) => {
+  const restaurant = db.prepare('SELECT * FROM restaurants WHERE id = ?').get(req.params.id);
+  if (!restaurant) return res.status(404).json({ error: 'Restaurant not found' });
+  const out = createPhoneOrder(restaurant, req.body || {});
+  res.status(out.status).json(out.json);
+});
+
+// ---- Phone assistant API: a voice agent sends the order in plain words ----
+// The restaurant creates a key in Settings. The agent sends it as
+// "Authorization: Bearer <key>" (or the X-Agent-Key header).
+app.post('/api/merchants/:id/agent-key', auth.authMiddleware, requireRestaurantOwnership, (req, res) => {
+  res.json({ key: agentApi.createKey(req.params.id) });
+});
+app.delete('/api/merchants/:id/agent-key', auth.authMiddleware, requireRestaurantOwnership, (req, res) => {
+  agentApi.removeKey(req.params.id);
+  res.json({ ok: true });
+});
+app.get('/api/agent/menu', (req, res) => {
+  const restaurant = agentApi.restaurantForKey(req);
+  if (!restaurant) return res.status(401).json({ error: 'Missing or wrong assistant key' });
+  res.json(agentApi.menuFor(restaurant, req.query.location));
+});
+app.post('/api/agent/orders', (req, res) => {
+  const restaurant = agentApi.restaurantForKey(req);
+  if (!restaurant) return res.status(401).json({ error: 'Missing or wrong assistant key' });
+  const out = agentApi.placeOrder(restaurant, req.body || {}, createPhoneOrder);
+  res.status(out.error ? 400 : 201).json(out);
 });
 
 // Staff confirm a phone order was paid (card tapped on the terminal)
@@ -1209,6 +1238,8 @@ function merchantRestaurant(r) {
   const out = { ...r };
   out.clover_connected = Boolean(r.clover_mid && r.clover_token);
   out.clover_token = r.clover_token ? '••••••' : '';
+  out.agent_key_set = Boolean(r.agent_key_hash);
+  delete out.agent_key_hash;
   return out;
 }
 
