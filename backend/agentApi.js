@@ -108,21 +108,64 @@ function menuFor(restaurant, wanted, callerPhone) {
   };
 }
 
+// Items arrive either as a list ([{ name, size, quantity }]) or, from voice
+// tools that can only send text, as one line such as
+//   "2 x Special Kadak Chai (Large); 1 x Veg Samosa"
+function readItems(items) {
+  if (Array.isArray(items)) return items.slice(0, 60);
+  let text = String(items || '').trim();
+  if (!text) return [];
+  if (text.startsWith('[')) {
+    try { const j = JSON.parse(text); if (Array.isArray(j)) return j.slice(0, 60); } catch {}
+  }
+  const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  return text.split(/\s*(?:;|\n|\|)\s*/).filter(Boolean).slice(0, 60).map(part => {
+    let quantity = 1, rest = part.trim();
+    let m = rest.match(/^(\d{1,2})\s*(?:x|×|\*)?\s+(.+)$/i) || rest.match(/^(\d{1,2})\s*(?:x|×|\*)\s*(.+)$/i);
+    if (m) { quantity = parseInt(m[1], 10); rest = m[2]; }
+    else if ((m = rest.match(/^(a|an|one|two|three|four|five|six|seven|eight|nine|ten)\s+(.+)$/i))) { quantity = WORDS[m[1].toLowerCase()]; rest = m[2]; }
+    else if ((m = rest.match(/^(.+?)\s*(?:x|×)\s*(\d{1,2})$/i))) { rest = m[1]; quantity = parseInt(m[2], 10); }
+    const full = rest.trim();
+    let size;
+    if ((m = rest.match(/^(.*?)\s*[(\[]\s*([^)\]]+?)\s*[)\]]\s*$/))) { rest = m[1]; size = m[2]; }
+    else if ((m = rest.match(/^(.*?)\s*(?:,|-|:)\s*([A-Za-z ]{2,12})$/))) { rest = m[1]; size = m[2]; }
+    return { name: rest.trim(), size, quantity, full };
+  });
+}
+
+// "Large Special Kadak Chai" or "Special Kadak Chai large": pull a size word out of the name
+// when it is one of the sizes this menu actually uses.
+function splitSize(it, menu) {
+  if (!it || it.size || !it.name) return it;
+  const sizeNames = [...new Set(menu.flatMap(m => m.sizes.map(s => norm(s.name))))].filter(Boolean);
+  const words = norm(it.name).split(' ');
+  for (const sz of sizeNames) {
+    if (words[0] === sz && words.length > 1) return { ...it, name: words.slice(1).join(' '), size: sz };
+    if (words[words.length - 1] === sz && words.length > 1) return { ...it, name: words.slice(0, -1).join(' '), size: sz };
+  }
+  return it;
+}
+
 // The order in plain words -> a phone order. Every error says what to fix.
 function placeOrder(restaurant, body, createPhoneOrder) {
   const { target, locs } = pickLocation(restaurant, body.location);
   if (!target) return { error: `Say which location the order is for: ${locs.map(l => labelOf(l.name)).join(', ')}.` };
   const menu = menuOf(target.id);
   const lines = [];
-  for (const it of Array.isArray(body.items) ? body.items.slice(0, 60) : []) {
+  for (const raw of readItems(body.items)) {
+    const it = splitSize(raw, menu);
     const want = norm(it && it.name);
     // Exact name first. Otherwise a shorter way of saying one item ("kadak chai"), but never a guess between several.
-    let mi = menu.find(m => norm(m.name) === want);
-    if (!mi && want) {
-      const close = menu.filter(m => (' ' + norm(m.name) + ' ').includes(' ' + want + ' '));
-      if (close.length > 1) return { error: `"${it.name}" could be ${close.slice(0, 5).map(m => m.name).join(', ')}. Ask the caller which one, then send the exact name.` };
-      mi = close[0];
-    }
+    const look = (w) => {
+      const exact = menu.find(m => norm(m.name) === w);
+      if (exact || !w) return { mi: exact };
+      const close = menu.filter(m => (' ' + norm(m.name) + ' ').includes(' ' + w + ' '));
+      return close.length > 1 ? { many: close } : { mi: close[0] };
+    };
+    let found = look(want);
+    if (!found.mi && !found.many && it.full && norm(it.full) !== want) found = look(norm(it.full)); // the "size" we split off was part of the name
+    if (found.many) return { error: `"${it.name}" could be ${found.many.slice(0, 5).map(m => m.name).join(', ')}. Ask the caller which one, then send the exact name.` };
+    const mi = found.mi;
     if (!mi) return { error: `"${(it && it.name) || ''}" is not on the menu at ${labelOf(target.name)}, or is sold out. Offer the closest item that is.` };
     let option;
     if (mi.sizes.length) {
