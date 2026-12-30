@@ -1000,3 +1000,24 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 @keyframes ivShine { 0%, 62% { left: -60%; opacity: 0; } 66% { opacity: 1; } 86% { left: 130%; opacity: 1; } 100% { left: 130%; opacity: 0; } }
 @media (max-width: 480px) { .iv-md { width: 92px; height: 92px; min-width: 92px; } }
 @media (prefers-reduced-motion: reduce) { .iv *, .iv { animation: none !important; } .iv-steam i { opacity: .35; transform: translateY(-20%); } }
+
+/* ---------- Tabs that respond: category strip and the bottom bar ---------- */
+.v2-tab { display: inline-flex; align-items: center; gap: 7px; transition: background .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease; -webkit-tap-highlight-color: transparent; }
+.v2-tab-pic { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: #ead0ad; flex-shrink: 0; transition: transform .22s ease; }
+.v2-tab:has(.v2-tab-pic) { padding-left: 6px; }
+.v2-tab.on { box-shadow: 0 6px 16px rgba(20,20,20,.18); animation: tabPop .28s ease; }
+.v2-tab.on .v2-tab-pic { box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+.v2-tab:active { transform: scale(.95); }
+.v2-tab:focus-visible, .app-tabbar .tab:focus-visible { outline: 2px solid var(--at-accent); outline-offset: 2px; }
+.app-tabbar .tab { transition: color .18s ease, transform .18s ease; -webkit-tap-highlight-color: transparent; }
+.app-tabbar .tab .tab-ic { transition: transform .22s ease; }
+.app-tabbar .tab:active { transform: scale(.92); }
+.app-tabbar .tab.on .tab-ic { transform: translateY(-2px); }
+@media (hover: hover) {
+  .v2-tab:not(.on):hover { background: #f3e3c9; color: var(--at-ink); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(122,74,34,.14); }
+  .v2-tab:hover .v2-tab-pic { transform: scale(1.15) rotate(-4deg); }
+  .app-tabbar .tab:not(.on):hover { color: var(--at-ink) !important; }
+  .app-tabbar .tab:hover .tab-ic { transform: translateY(-3px); }
+}
+@keyframes tabPop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .v2-tab, .v2-tab-pic, .app-tabbar .tab, .app-tabbar .tab .tab-ic { transition: none; animation: none; } }

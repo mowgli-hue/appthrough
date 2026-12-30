@@ -71,6 +71,8 @@ function Restaurant() {
 
   const restaurantInfo = { id: restaurant.id, name: restaurant.name, delivery_fee: restaurant.delivery_fee };
   const cats = Object.keys(restaurant.menu || {});
+  // A small picture on each category tab: the first photo in that category
+  const catPic = (c) => ((restaurant.menu || {})[c] || []).map(i => i.image).find(Boolean) || '';
   const goCat = (c) => {
     setActiveCat(c);
     const sec = document.getElementById(`cat-${c}`);
@@ -226,7 +228,10 @@ function Restaurant() {
         {cats.length > 1 && !searching && (
           <div className="v2-tabs-inner" ref={tabsRef}>
             {cats.map(c => (
-              <button key={c} className={`v2-tab ${activeCat === c ? 'on' : ''}`} onClick={() => goCat(c)}>{c}</button>
+              <button key={c} className={`v2-tab ${activeCat === c ? 'on' : ''}`} onClick={() => goCat(c)}>
+                {catPic(c) && <img className="v2-tab-pic" src={catPic(c)} alt="" loading="lazy" />}
+                <span>{c}</span>
+              </button>
             ))}
           </div>
         )}
