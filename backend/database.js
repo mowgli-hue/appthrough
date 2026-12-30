@@ -280,6 +280,35 @@ once('chaibar_item_photos_v1', () => {
   if (n) console.log(`[menu] added ${n} item photos for The Chai Bar`);
 });
 
+// Several items were showing another item's photo (every sweet had the brownie, four cold
+// drinks had the shikanji). Give each its own photo from The Chai Bar's menu where one exists,
+// otherwise clear it so the app shows its plain icon instead of the wrong food.
+// Only touches an item that still has the wrong photo.
+once('chaibar_photo_fixes_v1', () => {
+  const BASE = 'https://thechaibar.ca/chaibar-login/uploads/';
+  const FIX = [
+    ['Choori Desi Ghee', '1749707586_c5d827ebf7.png', '1749701457_495c835772.png'],
+    ['Half Lb Sweets', '1749707586_c5d827ebf7.png', '1749103692_be2d33de40.png'],
+    ['Sweets 1Lbs', '1749707586_c5d827ebf7.png', '1749103692_be2d33de40.png'],
+    ['Mathi 10 Pcs', '1749707586_c5d827ebf7.png', ''],
+    ['Baccha Combo', '1749117348_847d37decf.png', ''],
+    ['Extra Cheese', '1749117348_847d37decf.png', ''],
+    ['Mix Pickle', '1749117348_847d37decf.png', ''],
+    ['Lime Mojito', '1749888868_766e1cfcd9.png', '1749892587_f46c09f04e.png'],
+    ['Classic Cold Coffee', '1749888868_766e1cfcd9.png', '1749705342_1ae229b2cc.png'],
+    ['Bottle Of Water', '1749888868_766e1cfcd9.png', ''],
+    ['Lemon Ice Tea', '1749888868_766e1cfcd9.png', ''],
+    ['Indian Mocha Iced Capp', '1749705398_e117dd48f3.png', ''],
+    ['Special Desi Wrap', '1749701008_f920861348.png', ''],
+  ];
+  const shops = db.prepare("SELECT id FROM restaurants WHERE name LIKE 'The Chai Bar%'").all();
+  let n = 0;
+  for (const shop of shops) for (const [name, wrong, right] of FIX) {
+    n += db.prepare("UPDATE menu_items SET image = ? WHERE restaurant_id = ? AND lower(name) = lower(?) AND image LIKE ?").run(right ? BASE + right : '', shop.id, name, '%' + wrong).changes;
+  }
+  if (n) console.log(`[menu] corrected ${n} item photos for The Chai Bar`);
+});
+
 once('chaibar_bc_menu_v1', () => {
   const PRICES = [["Aloo Tikki Burger", 6.99, 7.99], ["Fully Loaded Burger", 9.99, 10.99], ["Paneer Noodle Burger", 9.49, 10.49], ["Spicy Paneer Burger", 8.49, 9.49], ["Tikki Noodle Burger", 8.49, 9.49], ["Veg Cheese Burger", 7.99, 8.99], ["Samosa Chaat", 7.99, 8.99], ["Spring Rolls", 9.99, 10.99], ["Tava Tikki Chaat", 9.99, 10.99], ["Veg Samosa 2pcs", 3.99, 4.99], ["Bread Pakora", 6.99, 7.99], ["Mix Pakora Platter", 13.99, 14.99], ["Paneer Pakora", 7.99, 8.99], ["Veg Pakora", 6.99, 7.99], ["Aloo Prantha", 4.49, 5.49], ["Methi Paratha", 4.29, 4.79], ["Cheese Toast", 4.99, 5.99], ["Cold Sandwich", 2.99, 3.99], ["Corn Mayo Sandwich", 7.99, 8.99], ["Grilled Veg Sandwich", 6.99, 7.99], ["Noodle Club Sandwich", 8.99, 9.99], ["Paneer Tka Tak", 7.99, 8.99], ["Special CB Sandwich", 8.99, 9.99], ["Almond Banana Shake", 6.49, 7.49], ["Blueberry Shake", 6.49, 6.99], ["Chocolate Shake", 5.99, 6.99], ["Mango Shake", 6.49, 7.49], ["Oreo Shake", 5.99, 6.99], ["Strawberry Shake", 5.99, 6.99], ["Vanilla Shake", 5.99, 6.99], ["Dahi", 2.49, 2.99], ["Canteen Bread(4pcs)", 5.99, 6.99], ["Brownie Sundae", 5.99, 4.99], ["Desi Biscuits", 4.25, 3.99], ["Fully Loaded Wrap", 9.99, 10.99], ["Spicy Paneer Wrap", 8.99, 9.99], ["Ultimate Veggie Wrap", 7.99, 8.99], ["Veg Noodle Wrap", 8.99, 9.99]];
   const ADD = [["Green Tea", 2.99, "Chai"], ["Black Coffee", 2.49, "Coffee"], ["Honey", 0.79, "Sides"], ["Biscoff Shake", 6.99, "Shakes"], ["Butterscotch Shake", 6.99, "Shakes"], ["Mango Banana Smoothie", 8.99, "Shakes"], ["Strawberry Banana Smoothie", 8.99, "Shakes"]];
