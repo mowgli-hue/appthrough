@@ -968,3 +968,35 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .rs-key { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border: 1.5px solid #e2dbd0; border-radius: 12px; background: #faf7f2; }
 .rs-key code { font-size: .82rem; word-break: break-all; flex: 1 1 220px; color: #141414; }
 .rs-keystate { font-weight: 500; font-size: .9rem; color: #6b655d; }
+
+/* ---------- Living item pictures (ItemVisual) ---------- */
+.iv { position: relative; width: 104px; height: 104px; min-width: 104px; border-radius: 16px; overflow: hidden; background: #ead0ad; display: block; isolation: isolate; }
+.iv-sheet { width: 76px; height: 76px; min-width: 76px; border-radius: 14px; flex-shrink: 0; }
+.iv-img { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 70%; will-change: transform; }
+.iv-empty { background: linear-gradient(160deg, #f1dcbf, #e3c294); color: #7a4a22; display: flex; align-items: center; justify-content: center; }
+.iv-glyph { width: 46%; height: 46%; opacity: .85; }
+.iv-hot.iv-on .iv-img, .iv-cold.iv-on .iv-img, .iv-on .iv-glyph { animation: ivFloat 5s ease-in-out infinite; }
+.iv-food.iv-on .iv-img { animation: ivDrift 11s ease-in-out infinite; }
+.iv-steam { position: absolute; left: 50%; top: 2%; width: 52%; height: 50%; transform: translateX(-50%); pointer-events: none; z-index: 2; }
+.iv-empty .iv-steam { top: 0; height: 44%; }
+.iv-steam i { position: absolute; bottom: 0; width: 26%; height: 78%; border-radius: 50%; background: radial-gradient(ellipse at 50% 60%, rgba(255,255,255,1), rgba(255,255,255,.45) 45%, rgba(255,255,255,0) 74%); filter: blur(2.5px); opacity: 0; }
+.iv-steam i:nth-child(1) { left: 10%; } .iv-steam i:nth-child(2) { left: 37%; } .iv-steam i:nth-child(3) { left: 64%; }
+.iv-on .iv-steam i { animation: ivSteam 3.4s ease-in-out infinite; }
+.iv-on .iv-steam i:nth-child(2) { animation-delay: 1.1s; animation-duration: 3.9s; }
+.iv-on .iv-steam i:nth-child(3) { animation-delay: 2.2s; animation-duration: 3.1s; }
+.iv-bubbles { position: absolute; inset: 30% 22% 12% 22%; pointer-events: none; z-index: 2; }
+.iv-bubbles i { position: absolute; bottom: 0; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.9); background: rgba(255,255,255,.25); opacity: 0; }
+.iv-bubbles i:nth-child(1) { left: 12%; } .iv-bubbles i:nth-child(2) { left: 40%; width: 5px; height: 5px; } .iv-bubbles i:nth-child(3) { left: 64%; } .iv-bubbles i:nth-child(4) { left: 84%; width: 4px; height: 4px; }
+.iv-on .iv-bubbles i { animation: ivBubble 2.8s ease-in infinite; }
+.iv-on .iv-bubbles i:nth-child(2) { animation-delay: .9s; animation-duration: 3.3s; }
+.iv-on .iv-bubbles i:nth-child(3) { animation-delay: 1.6s; }
+.iv-on .iv-bubbles i:nth-child(4) { animation-delay: 2.2s; animation-duration: 2.4s; }
+.iv-shine { position: absolute; top: -20%; bottom: -20%; left: -60%; width: 38%; background: linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); transform: skewX(-18deg); pointer-events: none; z-index: 2; opacity: 0; }
+.iv-on .iv-shine { animation: ivShine 6.5s ease-in-out infinite; }
+@keyframes ivFloat { 0%, 100% { transform: translateY(0) scale(1.02); } 50% { transform: translateY(-3px) scale(1.05); } }
+@keyframes ivDrift { 0%, 100% { transform: scale(1.02) translate(0, 0); } 50% { transform: scale(1.1) translate(-2%, -1.5%); } }
+@keyframes ivSteam { 0% { transform: translateY(35%) scaleX(.6); opacity: 0; } 22% { opacity: .95; } 60% { transform: translateY(-40%) translateX(14%) scaleX(1.15); opacity: .6; } 100% { transform: translateY(-105%) translateX(-10%) scaleX(1.6); opacity: 0; } }
+@keyframes ivBubble { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: .95; } 100% { transform: translateY(-58px) translateX(4px) scale(1.15); opacity: 0; } }
+@keyframes ivShine { 0%, 62% { left: -60%; opacity: 0; } 66% { opacity: 1; } 86% { left: 130%; opacity: 1; } 100% { left: 130%; opacity: 0; } }
+@media (max-width: 480px) { .iv-md { width: 92px; height: 92px; min-width: 92px; } }
+@media (prefers-reduced-motion: reduce) { .iv *, .iv { animation: none !important; } .iv-steam i { opacity: .35; transform: translateY(-20%); } }

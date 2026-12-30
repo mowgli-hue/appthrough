@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
+import ItemVisual from './ItemVisual';
 
 // Items can have size/portion options (Regular/Large, Half/Full plate).
 // Tapping + on an item with options opens a premium bottom-sheet picker.
@@ -82,21 +83,17 @@ function MenuItem({ item, restaurant }) {
           {hasOptions && <span className="size-hint">{options.map(o => o.name).join(' / ')}</span>}
         </p>
       </div>
-      {item.image ? (
-        <div className="menu-item-media">
-          <img className="menu-item-photo" src={item.image} alt={item.name} loading="lazy" />
-          <div className="menu-item-float">{actionControl}</div>
-        </div>
-      ) : (
-        <div className="menu-item-action">{actionControl}</div>
-      )}
+      <div className="menu-item-media">
+        <ItemVisual item={item} />
+        <div className="menu-item-float">{actionControl}</div>
+      </div>
 
       {hasOptions && sheetOpen && (
         <div className={`sheet-overlay ${closing ? 'sheet-closing' : ''}`} onClick={closeSheet}>
           <div className="option-sheet" onClick={e => e.stopPropagation()}>
             <div className="sheet-grabber" />
             <div className="sheet-head">
-              {item.image && <img className="sheet-thumb" src={item.image} alt="" />}
+              <ItemVisual item={item} size="sheet" />
               <div>
                 <h3 className="sheet-title">{item.name}</h3>
                 <p className="sheet-sub">Choose your size</p>

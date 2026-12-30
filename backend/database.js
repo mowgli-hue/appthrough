@@ -261,6 +261,25 @@ once('chaibar_item_about_v1', () => {
   if (n) console.log(`[menu] added ${n} item descriptions for The Chai Bar`);
 });
 
+// Photos for items that had none, from The Chai Bar's own menu page. Only fills an empty photo.
+once('chaibar_item_photos_v1', () => {
+  const BASE = 'https://thechaibar.ca/chaibar-login/uploads/';
+  const PHOTOS = [['Adhrak Chai', '1790785165_5a7099e4b5.png'], ['Ajwani Chai', '1749702940_1fbebc5ab8.png'], ['Green Tea', '1749702888_40a0a384e3.png'],
+    ['Illaichi Chai', '1749702846_73116e798f.png'], ['Kesar Wali Chai', '1786963193_17d3e9b046.png'], ['Aloo Prantha', '1749701320_7fb5ca13e6.png'],
+    ['Gobhi Parantha', '1749701248_407801e931.png'], ['Plain Prantha', '1749701292_a627e34a09.png'], ['Special Mix Prantha', '1749701268_39fdee0cf0.png'],
+    ['Stuff Kulcha', '1759527451_09d6231b8d.jpg'], ['Honey', '1749891294_1e0f60c360.png'], ['Chaat Papri', '1749889207_b4c367b9ae.png'],
+    ['Tava Tikki Chaat', '1749889196_7abbefcc28.png'], ['Veg Pakora', '1749889878_be19e630fa.png'], ['Bread Pakora', '1749889733_b7a4935916.png'],
+    ['Mix Pakora Platter', '1749889842_100a73f9a3.png'], ['Paneer Pakora', '1749889694_794f9e66c1.png'], ['Biscoff Shake', '1781286197_194a36938b.jpeg'],
+    ['Butterscotch Shake', '1781286137_c7d8d320c9.jpeg'], ['Mango Banana Smoothie', '1781285990_53bc781591.jpeg'], ['Strawberry Banana Smoothie', '1781286056_4ad80c654d.jpeg'],
+    ['Black Coffee', '1749701959_c5db60b7a1.png'], ['Herb & Garlic Topping', '1749117612_454933149d.png']];
+  const shops = db.prepare("SELECT id FROM restaurants WHERE name LIKE 'The Chai Bar%'").all();
+  let n = 0;
+  for (const shop of shops) for (const [name, file] of PHOTOS) {
+    n += db.prepare("UPDATE menu_items SET image = ? WHERE restaurant_id = ? AND lower(name) = lower(?) AND length(trim(coalesce(image, ''))) = 0").run(BASE + file, shop.id, name).changes;
+  }
+  if (n) console.log(`[menu] added ${n} item photos for The Chai Bar`);
+});
+
 once('chaibar_bc_menu_v1', () => {
   const PRICES = [["Aloo Tikki Burger", 6.99, 7.99], ["Fully Loaded Burger", 9.99, 10.99], ["Paneer Noodle Burger", 9.49, 10.49], ["Spicy Paneer Burger", 8.49, 9.49], ["Tikki Noodle Burger", 8.49, 9.49], ["Veg Cheese Burger", 7.99, 8.99], ["Samosa Chaat", 7.99, 8.99], ["Spring Rolls", 9.99, 10.99], ["Tava Tikki Chaat", 9.99, 10.99], ["Veg Samosa 2pcs", 3.99, 4.99], ["Bread Pakora", 6.99, 7.99], ["Mix Pakora Platter", 13.99, 14.99], ["Paneer Pakora", 7.99, 8.99], ["Veg Pakora", 6.99, 7.99], ["Aloo Prantha", 4.49, 5.49], ["Methi Paratha", 4.29, 4.79], ["Cheese Toast", 4.99, 5.99], ["Cold Sandwich", 2.99, 3.99], ["Corn Mayo Sandwich", 7.99, 8.99], ["Grilled Veg Sandwich", 6.99, 7.99], ["Noodle Club Sandwich", 8.99, 9.99], ["Paneer Tka Tak", 7.99, 8.99], ["Special CB Sandwich", 8.99, 9.99], ["Almond Banana Shake", 6.49, 7.49], ["Blueberry Shake", 6.49, 6.99], ["Chocolate Shake", 5.99, 6.99], ["Mango Shake", 6.49, 7.49], ["Oreo Shake", 5.99, 6.99], ["Strawberry Shake", 5.99, 6.99], ["Vanilla Shake", 5.99, 6.99], ["Dahi", 2.49, 2.99], ["Canteen Bread(4pcs)", 5.99, 6.99], ["Brownie Sundae", 5.99, 4.99], ["Desi Biscuits", 4.25, 3.99], ["Fully Loaded Wrap", 9.99, 10.99], ["Spicy Paneer Wrap", 8.99, 9.99], ["Ultimate Veggie Wrap", 7.99, 8.99], ["Veg Noodle Wrap", 8.99, 9.99]];
   const ADD = [["Green Tea", 2.99, "Chai"], ["Black Coffee", 2.49, "Coffee"], ["Honey", 0.79, "Sides"], ["Biscoff Shake", 6.99, "Shakes"], ["Butterscotch Shake", 6.99, "Shakes"], ["Mango Banana Smoothie", 8.99, "Shakes"], ["Strawberry Banana Smoothie", 8.99, "Shakes"]];
