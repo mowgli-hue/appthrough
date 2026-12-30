@@ -8,6 +8,12 @@ const db = require('./database');
 const digits = (p) => String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
 const labelOf = (name) => String(name || '').split(/\s+[—–-]\s+/)[1] || name;
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// Menus spell the same dish several ways ("Prantha", "Parantha", "Paratha"); callers and voice
+// agents use yet another. Compare on one spelling so a real item is never "not on the menu".
+const SPELL = [[/\bpa?ra[n]?th?a(s)?\b/g, 'paratha'], [/\bpakod[ae]s?\b/g, 'pakora'], [/\bpakoras\b/g, 'pakora'], [/\bstuffed\b/g, 'stuff'],
+  [/\bpapdi\b/g, 'papri'], [/\btawa\b/g, 'tava'], [/\b(e|i)l+a?ichi\b/g, 'elaichi'], [/\bad(h)?rak\b/g, 'adrak'], [/\bginger\b/g, 'adrak'],
+  [/\bajwai?ni\b/g, 'ajwani'], [/\bsamosas\b/g, 'samosa'], [/\bburgers\b/g, 'burger'], [/\b2 ?(pc|pcs|pieces?)\b/g, '2pcs'], [/\bcappucc?ino\b/g, 'cappuccino']];
+const loose = (t) => SPELL.reduce((x, [re, to]) => x.replace(re, to), norm(t)).replace(/\s+/g, ' ').trim();
 const hash = (k) => crypto.createHash('sha256').update(String(k)).digest('hex');
 
 function createKey(restaurantId) {
@@ -44,7 +50,8 @@ function menuOf(restaurantId) {
       let opts = [];
       try { opts = JSON.parse(mi.options || '[]'); } catch {}
       opts = Array.isArray(opts) && opts.length >= 2 ? opts.filter(o => o && o.name).map(o => ({ name: String(o.name), price: Number(o.price) })) : [];
-      return { id: mi.id, name: mi.name, category: mi.category || 'Other', price: Number(mi.price), sizes: opts };
+      const about = String(mi.description || '').replace(/\s+/g, ' ').trim();
+      return { id: mi.id, name: mi.name, category: mi.category || 'Other', price: Number(mi.price), sizes: opts, about: about.length > 3 ? about.slice(0, 200) : '' };
     });
 }
 
@@ -98,13 +105,14 @@ function menuFor(restaurant, wanted, callerPhone) {
   return {
     restaurant: String(restaurant.name).split(/\s+[—–-]\s+/)[0],
     ...(callerPhone ? { caller: callerFor(restaurant, locs, callerPhone) || { known: false } } : {}),
-    locations: locs.map(l => ({ name: labelOf(l.name), address: l.address || '', wait_time: l.delivery_time || '' })),
+    locations: locs.map(l => ({ name: labelOf(l.name), address: l.address || '' })),
+    wait_times: 'Do not quote a wait time. Say that App-Thru texts the customer and they can track the order from that text.',
     menu_for: labelOf(shown.name),
     tax: 'GST 5% is added to these prices',
-    items: items.map(it => ({ name: it.name, category: it.category, price: it.price, sizes: it.sizes })),
+    items: items.map(it => ({ name: it.name, category: it.category, price: it.price, sizes: it.sizes, ...(it.about ? { about: it.about } : {}) })),
     text: Object.entries(byCat).map(([cat, list]) => `${cat}\n` + list.map(it => it.sizes.length
-      ? `- ${it.name}: ${it.sizes.map(s => `${s.name} $${s.price.toFixed(2)}`).join(', ')}`
-      : `- ${it.name}: $${it.price.toFixed(2)}`).join('\n')).join('\n\n'),
+      ? `- ${it.name}: ${it.sizes.map(s => `${s.name} $${s.price.toFixed(2)}`).join(', ')}${it.about ? ` (${it.about})` : ''}`
+      : `- ${it.name}: $${it.price.toFixed(2)}${it.about ? ` (${it.about})` : ''}`).join('\n')).join('\n\n'),
   };
 }
 
@@ -159,7 +167,10 @@ function placeOrder(restaurant, body, createPhoneOrder) {
     const look = (w) => {
       const exact = menu.find(m => norm(m.name) === w);
       if (exact || !w) return { mi: exact };
-      const close = menu.filter(m => (' ' + norm(m.name) + ' ').includes(' ' + w + ' '));
+      const lw = loose(w); // same dish, different spelling
+      const same = menu.filter(m => loose(m.name) === lw);
+      if (same.length === 1) return { mi: same[0] };
+      const close = menu.filter(m => (' ' + loose(m.name) + ' ').includes(' ' + lw + ' '));
       return close.length > 1 ? { many: close } : { mi: close[0] };
     };
     let found = look(want);
@@ -194,9 +205,8 @@ function placeOrder(restaurant, body, createPhoneOrder) {
     location: labelOf(target.name),
     items: o.items.map(i => ({ name: i.name, quantity: i.quantity, price: i.price })),
     subtotal: o.subtotal, tax: o.tax, total: o.total,
-    wait_time: o.wait || '15-20 min',
     payment: o.pay_method === 'link' ? 'A payment link was texted to the customer.' : o.pay_method === 'cash' ? 'Customer pays cash at the counter.' : 'Customer pays by card at the counter.',
-    say_to_customer: `Your pickup code is ${o.pickup_code}. It will be about ${o.wait || '15 to 20 minutes'}. App-Thru will text you the code now and again when it is ready.`,
+    say_to_customer: `Your pickup code is ${o.pickup_code}. App-Thru is texting you the code now, and again when it is ready. You can track the order from that text.`,
   };
 }
 
