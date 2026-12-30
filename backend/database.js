@@ -111,6 +111,8 @@ const menuCols = db.prepare('PRAGMA table_info(menu_items)').all().map(c => c.na
 if (!menuCols.includes('available')) {
   db.exec('ALTER TABLE menu_items ADD COLUMN available INTEGER DEFAULT 1');
 }
+try { db.exec('ALTER TABLE menu_items ADD COLUMN modifiers TEXT'); } catch {}
+
 
 // Merchants table for authentication
 db.exec(`
@@ -357,6 +359,29 @@ once('chaibar_item_loops_v1', () => {
     n += db.prepare('UPDATE menu_items SET image = ? WHERE restaurant_id = ? AND lower(name) = lower(?)').run(BASE + file, shop.id, name).changes;
   }
   if (n) console.log(`[menu] set ${n} moving pictures for The Chai Bar`);
+});
+
+// Chai made your way: sugar, strength, and ginger or elaichi as paid extras, chosen inside the
+// chai itself (app, phone assistant and kitchen ticket all use it). "Add Ginger" and "Add Ilaichi"
+// stop being separate menu items, since they are now choices on every chai.
+once('chaibar_chai_options_v1', () => {
+  const sugar = { name: 'Sugar', pick: 'one', default: 'Regular', choices: [{ name: 'No sugar' }, { name: 'Less sugar' }, { name: 'Regular' }, { name: 'Extra sugar' }] };
+  const strength = { name: 'Strength', pick: 'one', default: 'Regular', choices: [{ name: 'Regular' }, { name: 'Kadak' }] };
+  const extras = { name: 'Extras', pick: 'many', choices: [{ name: 'Extra ginger', price: 0.5 }, { name: 'Extra elaichi', price: 0.5 }] };
+  const shops = db.prepare("SELECT id FROM restaurants WHERE name LIKE 'The Chai Bar%'").all();
+  let n = 0, hidden = 0;
+  for (const shop of shops) {
+    const chais = db.prepare("SELECT id, name FROM menu_items WHERE restaurant_id = ? AND category = 'Chai' AND (modifiers IS NULL OR modifiers = '')").all(shop.id);
+    for (const it of chais) {
+      if (/^add /i.test(it.name)) continue;
+      const strong = /kadak/i.test(it.name); // already the strong one
+      const plain = /green tea|badam milk/i.test(it.name); // no chai strength to choose
+      const groups = [sugar, ...(strong || plain ? [] : [strength]), ...(plain ? [] : [extras])];
+      db.prepare('UPDATE menu_items SET modifiers = ? WHERE id = ?').run(JSON.stringify(groups), it.id); n++;
+    }
+    hidden += db.prepare("UPDATE menu_items SET available = 0 WHERE restaurant_id = ? AND lower(name) IN ('add ginger', 'add ilaichi')").run(shop.id).changes;
+  }
+  if (n) console.log(`[menu] chai options added to ${n} items; ${hidden} separate add-on items hidden`);
 });
 
 once('chaibar_bc_menu_v1', () => {

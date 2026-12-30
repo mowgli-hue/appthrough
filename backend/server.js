@@ -6,6 +6,7 @@ const { v4: uuidv4 } = require('uuid');
 const agent = require('./agent');
 const sms = require('./sms');
 const rewards = require('./rewards');
+const mods = require('./mods');
 const agentApi = require('./agentApi');
 const email = require('./email');
 const clover = require('./clover');
@@ -500,7 +501,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     const clean = [];
     for (const it of items) {
       if (!it || it.reward) continue; // a free reward line is only ever added by the server (below)
-      const rawId = String(it.id || '');
+      const rawId = mods.baseId(it.id);
       const sep = rawId.indexOf('::');
       const miId = sep >= 0 ? rawId.slice(0, sep) : rawId;
       const optName = sep >= 0 ? rawId.slice(sep + 2) : null;
@@ -516,12 +517,17 @@ app.post('/api/orders', orderLimiter, (req, res) => {
         if (!opt) return res.status(409).json({ error: `${label} is no longer offered in that size. Remove it and add it again.` });
         price = Number(opt.price); name = `${mi.name} (${opt.name})`;
       }
+      // Sugar, strength, paid extras: checked and priced from the menu like everything else
+      const chosen = mods.apply(mi, it.mods);
+      if (chosen.error) return res.status(409).json({ error: `${chosen.error} Remove it and add it again.` });
+      price = Math.round((price + chosen.extra) * 100) / 100;
+      name = mods.lineName(name, chosen.names);
       if (!(price >= 0)) return res.status(409).json({ error: `${label} cannot be ordered right now.` });
       if (Math.abs(price - Number(it.price)) > 0.005) {
         return res.status(409).json({ error: `The price of ${name} has changed to $${price.toFixed(2)}. Remove it from your order and add it again to continue.` });
       }
       const quantity = Math.min(50, Math.max(1, parseInt(it.quantity, 10) || 1));
-      clean.push({ id: rawId, name, price, quantity });
+      clean.push({ id: mods.lineId(rawId, chosen.names), name, price, quantity, ...(chosen.names.length ? { mods: chosen.names } : {}) });
     }
     if (!clean.length && !req.body.reward_item_id) return res.status(400).json({ error: 'Your order is empty' });
     items.length = 0;
@@ -660,8 +666,12 @@ function createPhoneOrder(restaurant, body) {
       if (!opt) return { status: 400, json: { error: `Pick a size for ${mi.name}` } };
       price = Number(opt.price); name = `${mi.name} (${opt.name})`;
     }
+    const chosen = mods.apply(mi, ri.mods);
+    if (chosen.error) return { status: 400, json: { error: chosen.error } };
+    price = Math.round((price + chosen.extra) * 100) / 100;
+    name = mods.lineName(name, chosen.names);
     const quantity = Math.min(50, Math.max(1, parseInt(ri.quantity, 10) || 1));
-    items.push({ id: ri.option ? `${mi.id}::${ri.option}` : mi.id, name, price, quantity, category: mi.category || '' });
+    items.push({ id: mods.lineId(ri.option ? `${mi.id}::${ri.option}` : mi.id, chosen.names), name, price, quantity, category: mi.category || '', ...(chosen.names.length ? { mods: chosen.names } : {}) });
   }
 
   // Staff can add the caller's free reward item (their points are checked here)
@@ -1441,7 +1451,8 @@ app.put('/api/restaurants/:id/menu', auth.authMiddleware, requireRestaurantOwner
   const { menuItems } = req.body;
   if (!menuItems) return res.status(400).json({ error: 'menuItems required' });
 
-  // Remove old items and replace
+  // Remove old items and replace. Sugar/extras choices are kept for items that keep their name.
+  const keptMods = new Map(db.prepare("SELECT lower(name) AS n, modifiers FROM menu_items WHERE restaurant_id = ? AND modifiers IS NOT NULL AND modifiers != ''").all(req.params.id).map(x => [x.n, x.modifiers]));
   db.prepare('DELETE FROM menu_items WHERE restaurant_id = ?').run(req.params.id);
   const stmt = db.prepare(`
     INSERT INTO menu_items (id, restaurant_id, name, description, price, image, category, popular, options)
@@ -1460,6 +1471,7 @@ app.put('/api/restaurants/:id/menu', auth.authMiddleware, requireRestaurantOwner
       cleanOptions(item.options),
     );
   }
+  for (const [n, m] of keptMods) db.prepare('UPDATE menu_items SET modifiers = ? WHERE restaurant_id = ? AND lower(name) = ?').run(m, req.params.id, n);
 
   const items = db.prepare('SELECT * FROM menu_items WHERE restaurant_id = ?').all(req.params.id);
   res.json(items);

@@ -4,6 +4,7 @@
 // menu, prices it, and creates a normal phone order on the Orders screen.
 const crypto = require('crypto');
 const db = require('./database');
+const mods = require('./mods');
 
 const digits = (p) => String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
 const labelOf = (name) => String(name || '').split(/\s+[—–-]\s+/)[1] || name;
@@ -51,7 +52,7 @@ function menuOf(restaurantId) {
       try { opts = JSON.parse(mi.options || '[]'); } catch {}
       opts = Array.isArray(opts) && opts.length >= 2 ? opts.filter(o => o && o.name).map(o => ({ name: String(o.name), price: Number(o.price) })) : [];
       const about = String(mi.description || '').replace(/\s+/g, ' ').trim();
-      return { id: mi.id, name: mi.name, category: mi.category || 'Other', price: Number(mi.price), sizes: opts, about: about.length > 3 ? about.slice(0, 200) : '' };
+      return { id: mi.id, name: mi.name, category: mi.category || 'Other', price: Number(mi.price), sizes: opts, about: about.length > 3 ? about.slice(0, 200) : '', choices: mods.describe(mi), raw: mi };
     });
 }
 
@@ -74,7 +75,7 @@ function callerFor(restaurant, locs, phone) {
   let lines = [];
   try { lines = JSON.parse(last.items || '[]'); } catch {}
   const items = lines.filter(l => l && !l.reward).map(l => {
-    const [menuId, size] = String(l.id || '').split('::');
+    const [menuId, size] = mods.baseId(l.id).split('::');
     const mi = menu.find(m => m.id === menuId);
     return {
       name: mi ? mi.name : String(l.name || '').replace(/\s*\([^)]*\)\s*$/, ''),
@@ -109,10 +110,11 @@ function menuFor(restaurant, wanted, callerPhone) {
     wait_times: 'Do not quote a wait time. Say that App-Thru texts the customer and they can track the order from that text.',
     menu_for: labelOf(shown.name),
     tax: 'GST 5% is added to these prices',
-    items: items.map(it => ({ name: it.name, category: it.category, price: it.price, sizes: it.sizes, ...(it.about ? { about: it.about } : {}) })),
+    items: items.map(it => ({ name: it.name, category: it.category, price: it.price, sizes: it.sizes, ...(it.about ? { about: it.about } : {}), ...(it.choices ? { choices: it.choices } : {}) })),
+    how_to_send_choices: 'Add the caller\'s choices after a slash: "1 x Special Kadak Chai (Regular) / less sugar, extra ginger". Different choices are different lines. Leave it out when they want it the usual way.',
     text: Object.entries(byCat).map(([cat, list]) => `${cat}\n` + list.map(it => it.sizes.length
-      ? `- ${it.name}: ${it.sizes.map(s => `${s.name} $${s.price.toFixed(2)}`).join(', ')}${it.about ? ` (${it.about})` : ''}`
-      : `- ${it.name}: $${it.price.toFixed(2)}${it.about ? ` (${it.about})` : ''}`).join('\n')).join('\n\n'),
+      ? `- ${it.name}: ${it.sizes.map(s => `${s.name} $${s.price.toFixed(2)}`).join(', ')}${it.about ? ` (${it.about})` : ''}${it.choices ? ` [choices: ${it.choices}]` : ''}`
+      : `- ${it.name}: $${it.price.toFixed(2)}${it.about ? ` (${it.about})` : ''}${it.choices ? ` [choices: ${it.choices}]` : ''}`).join('\n')).join('\n\n'),
   };
 }
 
@@ -128,7 +130,9 @@ function readItems(items) {
   }
   const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
   return text.split(/\s*(?:;|\n|\|)\s*/).filter(Boolean).slice(0, 60).map(part => {
-    let quantity = 1, rest = part.trim();
+    let quantity = 1, rest = part.trim(), wants = '';
+    const cut = rest.match(/^(.*?)\s+(?:\/|\bwith\b|w\/)\s+(.+)$/i); // "... / less sugar, extra ginger"
+    if (cut) { rest = cut[1].trim(); wants = cut[2].trim(); }
     let m = rest.match(/^(\d{1,2})\s*(?:x|×|\*)?\s+(.+)$/i) || rest.match(/^(\d{1,2})\s*(?:x|×|\*)\s*(.+)$/i);
     if (m) { quantity = parseInt(m[1], 10); rest = m[2]; }
     else if ((m = rest.match(/^(a|an|one|two|three|four|five|six|seven|eight|nine|ten)\s+(.+)$/i))) { quantity = WORDS[m[1].toLowerCase()]; rest = m[2]; }
@@ -137,7 +141,7 @@ function readItems(items) {
     let size;
     if ((m = rest.match(/^(.*?)\s*[(\[]\s*([^)\]]+?)\s*[)\]]\s*$/))) { rest = m[1]; size = m[2]; }
     else if ((m = rest.match(/^(.*?)\s*(?:,|-|:)\s*([A-Za-z ]{2,12})$/))) { rest = m[1]; size = m[2]; }
-    return { name: rest.trim(), size, quantity, full };
+    return { name: rest.trim(), size, quantity, full, mods: wants };
   });
 }
 
@@ -184,7 +188,9 @@ function placeOrder(restaurant, body, createPhoneOrder) {
       if (!s) return { error: `Ask which size of ${mi.name}: ${mi.sizes.map(o => o.name).join(' or ')}.` };
       option = s.name;
     }
-    lines.push({ menu_item_id: mi.id, option, quantity: Math.max(1, Math.min(50, parseInt(it.quantity, 10) || 1)) });
+    const chosen = mods.apply(mi.raw, it.mods);
+    if (chosen.error) return { error: `${chosen.error} Ask the caller, or put it in the note.` };
+    lines.push({ menu_item_id: mi.id, option, quantity: Math.max(1, Math.min(50, parseInt(it.quantity, 10) || 1)), mods: chosen.names });
   }
   if (!lines.length) return { error: 'There are no items in the order.' };
   if (digits(body.customer_phone).length !== 10) return { error: "A 10-digit mobile number is needed for the customer's text updates." };
