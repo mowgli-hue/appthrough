@@ -309,6 +309,56 @@ once('chaibar_photo_fixes_v1', () => {
   if (n) console.log(`[menu] corrected ${n} item photos for The Chai Bar`);
 });
 
+// The Chai Bar's own two-second moving pictures (steam, a wink, a sparkle), one per item.
+// The files live in frontend/public/menu/chai-bar. Items without one keep the photo they had.
+once('chaibar_item_loops_v1', () => {
+  const BASE = '/menu/chai-bar/';
+  const LOOPS = [
+    ["Adhrak Chai", "chai/adrak-chai.webp"], ["Ajwani Chai", "chai/ajwaini-chai.webp"], ["All in One Bagels", "sides/all-in-one-bagels.webp"],
+    ["Almond Banana Shake", "shakes/almond-banana-shake.webp"], ["Aloo Prantha", "parathas/aloo-paratha.webp"], ["Aloo Tikki Burger", "burgers/aloo-tikki-burger.webp"],
+    ["Anaar Shikanji", "cold-drinks/anar-shikanji.webp"], ["Biscoff Shake", "special-menu/biscoff-shake.webp"], ["Black Coffee", "hot-coffee/black-coffee.webp"],
+    ["Blueberry Shake", "shakes/blueberry-shake.webp"], ["Bread Pakora", "pakodas/bread-pakoda.webp"], ["Brownie Sundae", "sweets/brownie-sundae.webp"],
+    ["Butter", "sides/butter.webp"], ["Butterscotch Shake", "special-menu/butterscotch-shake.webp"], ["Canteen Bread(4pcs)", "special-menu/canteen-bread-4pcs-.webp"],
+    ["Chaat Papri", "finger-food/chaat-papdi.webp"], ["Chai Choori Combo", "special-menu/chai-choori-combo.webp"], ["Cheese Toast", "sandwiches/cheese-toast.webp"],
+    ["Choco Cold Coffee", "cold-coffee/indian-choco.webp"], ["Chocolate Chai", "chai/chocolate-chai.webp"], ["Chocolate Shake", "shakes/chocolate-shake.webp"],
+    ["Choori Desi Ghee", "sweets/desi-ghee-choori.webp"], ["Coconut Lassi", "cold-drinks/coconut-lassi.webp"], ["Cold Sandwich", "sandwiches/cold-sandwich.webp"],
+    ["Corn Mayo Sandwich", "sandwiches/corn-mayo-sandwich.webp"], ["Cream Cheese Topping", "sides/cream-cheese-topping.webp"], ["Dahi", "sides/dahi.webp"],
+    ["Dahi Bhalle", "special-menu/dahi-bhalle.webp"], ["Desi Biscuits", "sweets/desi-biscuits.webp"], ["Dryfruit Choori", "special-menu/dry-fruit-choori.webp"],
+    ["Fries", "sides/french-fries.webp"], ["Fully Loaded Burger", "burgers/fully-loaded-burger.webp"], ["Fully Loaded Wrap", "wraps/fully-loaded-wrap.webp"],
+    ["Gobhi Parantha", "parathas/gobhi-paratha.webp"], ["Green Tea", "chai/green-tea.webp"], ["Grilled Veg Sandwich", "sandwiches/grilled-veg-sandwich.webp"],
+    ["Gur Wali Chai", "chai/gur-wali-chai.webp"], ["Half Lb Sweets", "sweets/mix-sweets.webp"], ["Herb & Garlic Topping", "sides/herbs-garlic-topping.webp"],
+    ["Honey", "sides/honey.webp"], ["Hot Chocolate", "hot-coffee/hot-chocolate.webp"], ["Illaichi Chai", "chai/elaichi-chai.webp"],
+    ["Indian  Coffee [Cold]", "cold-coffee/indian-coffee.webp"], ["Indian Choco", "hot-coffee/indian-choco.webp"], ["Indian Coffee", "hot-coffee/indian-coffee.webp"],
+    ["Indian Hazelnut", "hot-coffee/indian-hazelnut.webp"], ["Indian Hazelnut [Cold]", "cold-coffee/indian-hazelnut.webp"], ["Indian Iced Capp", "cold-coffee/indian-iced-cap.webp"],
+    ["Indian Strong", "hot-coffee/indian-strong.webp"], ["Indian Strong [Cold]", "cold-coffee/indian-strong.webp"], ["Juice", "cold-drinks/juice.webp"],
+    ["Kashmiri Chai", "chai/kashmiri-chai.webp"], ["Kesar Badam Milk", "hot-coffee/kesar-badam-milk.webp"], ["Kesar Wali Chai", "chai/kesar-chai.webp"],
+    ["Lemon Soda", "cold-drinks/lemon-soda.webp"], ["Lime Mojito", "summer-drinks/mojito-lime.webp"], ["Loaded Fries", "special-menu/loaded-fries.webp"],
+    ["Mango Banana Smoothie", "special-menu/mango-banana-smoothie.webp"], ["Mango Chai", "chai/mango-chai.webp"], ["Mango Lassi", "cold-drinks/mango-lassi.webp"],
+    ["Mango Shake", "shakes/mango-shake.webp"], ["Masala Cutting Chai", "chai/masala-cutting-chai.webp"], ["Methi Paratha", "parathas/methi-paratha.webp"],
+    ["Mint Dipping", "sides/mint-dipping.webp"], ["Mix Pakora Platter", "pakodas/mix-pakoda-platter.webp"], ["Mojito Guava", "summer-drinks/mojito-guava.webp"],
+    ["Noodle Club Sandwich", "sandwiches/noodle-club-sandwich.webp"], ["Noodle Spring rolls", "finger-food/noodle-spring-rolls.webp"], ["Orange Lemonade", "cold-drinks/orange-lemonade.webp"],
+    ["Oreo Shake", "shakes/oreo-shake.webp"], ["Paan Chai", "chai/paan-chai.webp"], ["Paneer Noodle Burger", "burgers/paneer-noodle-burger.webp"],
+    ["Paneer Noodle Sandwich", "special-menu/paneer-noodle-sandwich.webp"], ["Paneer Pakora", "pakodas/paneer-pakoda.webp"], ["Paneer Paratha", "parathas/paneer-paratha.webp"],
+    ["Paneer Tka Tak", "sandwiches/paneer-tka-tak.webp"], ["Parle G", "sweets/parle-g.webp"], ["Peri Peri Fries", "sides/peri-peri-fries.webp"],
+    ["Plain Prantha", "parathas/plain-paratha.webp"], ["Rajma Chawal", "finger-food/rajma-chawal.webp"], ["Rose Chai", "chai/rose-chai.webp"],
+    ["Rose Lassi", "summer-drinks/rose-lassi.webp"], ["Salted Lassi", "cold-drinks/salted-lassi.webp"], ["Samosa Chaat", "finger-food/samosa-chaat.webp"],
+    ["Soft Drinks", "cold-drinks/soft-drinks.webp"], ["Special CB Sandwich", "sandwiches/special-cb-sandwich.webp"], ["Special Kadak Chai", "chai/special-kadak-chai.webp"],
+    ["Special Lemonade", "cold-drinks/special-lemonade.webp"], ["Special Mix Prantha", "parathas/special-mix-paratha.webp"], ["Spicy Paneer Burger", "burgers/spicy-paneer-burger.webp"],
+    ["Spicy Paneer Wrap", "wraps/spicy-paneer-wrap.webp"], ["Spl. Avocado Sandwich", "special-menu/spl-avocado-sandwich.webp"], ["Spring Rolls", "finger-food/spring-rolls.webp"],
+    ["Strawberry Banana Smoothie", "special-menu/strawberry-banana-smoothie.webp"], ["Strawberry Shake", "shakes/strawberry-shake.webp"], ["Stuff Kulcha", "special-menu/stuffed-kulcha.webp"],
+    ["Sweet Lassi", "cold-drinks/sweet-lassi.webp"], ["Sweets 1Lbs", "sweets/mix-sweets.webp"], ["Tamarind Dipping", "sides/tamarind-dipping.webp"],
+    ["Tava Tikki Chaat", "finger-food/tawa-tikki-chaat.webp"], ["Tikki Noodle Burger", "burgers/tikki-noodle-burger.webp"], ["Tulsi Chai", "chai/tulsi-chai.webp"],
+    ["Ultimate Veggie Wrap", "wraps/ultimate-veggie-wrap.webp"], ["Vanilla Shake", "shakes/vanilla-shake.webp"], ["Veg Cheese Burger", "burgers/veg-cheese-burger.webp"],
+    ["Veg Noodle Wrap", "wraps/veg-noodle-wrap.webp"], ["Veg Pakora", "pakodas/veg-pakoda.webp"], ["Veg Samosa 2pcs", "finger-food/veg-samosa-2-pc.webp"],
+    ["Watermelon Punch", "summer-drinks/watermelon-punch.webp"]];
+  const shops = db.prepare("SELECT id FROM restaurants WHERE name LIKE 'The Chai Bar%'").all();
+  let n = 0;
+  for (const shop of shops) for (const [name, file] of LOOPS) {
+    n += db.prepare('UPDATE menu_items SET image = ? WHERE restaurant_id = ? AND lower(name) = lower(?)').run(BASE + file, shop.id, name).changes;
+  }
+  if (n) console.log(`[menu] set ${n} moving pictures for The Chai Bar`);
+});
+
 once('chaibar_bc_menu_v1', () => {
   const PRICES = [["Aloo Tikki Burger", 6.99, 7.99], ["Fully Loaded Burger", 9.99, 10.99], ["Paneer Noodle Burger", 9.49, 10.49], ["Spicy Paneer Burger", 8.49, 9.49], ["Tikki Noodle Burger", 8.49, 9.49], ["Veg Cheese Burger", 7.99, 8.99], ["Samosa Chaat", 7.99, 8.99], ["Spring Rolls", 9.99, 10.99], ["Tava Tikki Chaat", 9.99, 10.99], ["Veg Samosa 2pcs", 3.99, 4.99], ["Bread Pakora", 6.99, 7.99], ["Mix Pakora Platter", 13.99, 14.99], ["Paneer Pakora", 7.99, 8.99], ["Veg Pakora", 6.99, 7.99], ["Aloo Prantha", 4.49, 5.49], ["Methi Paratha", 4.29, 4.79], ["Cheese Toast", 4.99, 5.99], ["Cold Sandwich", 2.99, 3.99], ["Corn Mayo Sandwich", 7.99, 8.99], ["Grilled Veg Sandwich", 6.99, 7.99], ["Noodle Club Sandwich", 8.99, 9.99], ["Paneer Tka Tak", 7.99, 8.99], ["Special CB Sandwich", 8.99, 9.99], ["Almond Banana Shake", 6.49, 7.49], ["Blueberry Shake", 6.49, 6.99], ["Chocolate Shake", 5.99, 6.99], ["Mango Shake", 6.49, 7.49], ["Oreo Shake", 5.99, 6.99], ["Strawberry Shake", 5.99, 6.99], ["Vanilla Shake", 5.99, 6.99], ["Dahi", 2.49, 2.99], ["Canteen Bread(4pcs)", 5.99, 6.99], ["Brownie Sundae", 5.99, 4.99], ["Desi Biscuits", 4.25, 3.99], ["Fully Loaded Wrap", 9.99, 10.99], ["Spicy Paneer Wrap", 8.99, 9.99], ["Ultimate Veggie Wrap", 7.99, 8.99], ["Veg Noodle Wrap", 8.99, 9.99]];
   const ADD = [["Green Tea", 2.99, "Chai"], ["Black Coffee", 2.49, "Coffee"], ["Honey", 0.79, "Sides"], ["Biscoff Shake", 6.99, "Shakes"], ["Butterscotch Shake", 6.99, "Shakes"], ["Mango Banana Smoothie", 8.99, "Shakes"], ["Strawberry Banana Smoothie", 8.99, "Shakes"]];

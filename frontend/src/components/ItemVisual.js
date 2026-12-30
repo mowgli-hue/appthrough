@@ -40,14 +40,16 @@ export default function ItemVisual({ item, size = 'md' }) {
   }, []);
   const kind = kindOf(item);
   const hasImg = Boolean(item && item.image) && !bad;
+  // A picture that already moves (the restaurant's own loop) needs no steam or glint drawn over it
+  const moving = hasImg && /\/menu\/.+\.(webp|gif)$/i.test(item.image);
   return (
-    <div ref={ref} className={`iv iv-${kind} iv-${size} ${on ? 'iv-on' : ''} ${hasImg ? '' : 'iv-empty'}`}>
+    <div ref={ref} className={`iv iv-${kind} iv-${size} ${on && !moving ? 'iv-on' : ''} ${hasImg ? '' : 'iv-empty'} ${moving ? 'iv-loop' : ''}`}>
       {hasImg
         ? <img className="iv-img" src={item.image} alt={item.name} loading="lazy" onError={() => setBad(true)} />
         : <Glyph kind={kind} />}
-      {kind === 'hot' && <span className="iv-steam" aria-hidden="true"><i /><i /><i /></span>}
-      {kind === 'cold' && <span className="iv-bubbles" aria-hidden="true"><i /><i /><i /><i /></span>}
-      {kind === 'food' && <span className="iv-shine" aria-hidden="true" />}
+      {!moving && kind === 'hot' && <span className="iv-steam" aria-hidden="true"><i /><i /><i /></span>}
+      {!moving && kind === 'cold' && <span className="iv-bubbles" aria-hidden="true"><i /><i /><i /><i /></span>}
+      {!moving && kind === 'food' && <span className="iv-shine" aria-hidden="true" />}
     </div>
   );
 }
