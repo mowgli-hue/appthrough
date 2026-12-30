@@ -1566,6 +1566,78 @@ app.get('/api/merchants/:id/orders.csv', auth.authMiddleware, requireRestaurantO
 });
 
 // Get merchant dashboard stats
+// Orders the phone assistant (the AI that answers the restaurant's line) has taken.
+// The owner can look at this store, another of their locations, or all of them.
+const pacificMidnightUtc = (day) => {
+  for (const off of ['-08:00', '-07:00']) {
+    const d = new Date(`${day}T00:00:00${off}`);
+    if (isNaN(d)) return null;
+    const h = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', hour: '2-digit', hour12: false }).format(d);
+    if (h === '00' || h === '24') return d;
+  }
+  return new Date(`${day}T00:00:00-08:00`);
+};
+const sqlTime = (d) => d.toISOString().slice(0, 19).replace('T', ' ');
+app.get('/api/merchants/:id/phone-ai', auth.authMiddleware, requireRestaurantOwnership, (req, res) => {
+  const me = db.prepare('SELECT * FROM restaurants WHERE id = ?').get(req.params.id);
+  if (!me) return res.status(404).json({ error: 'Restaurant not found' });
+  const locs = me.brand_key ? db.prepare('SELECT id, name FROM restaurants WHERE brand_key = ? AND approved != 0 ORDER BY name ASC').all(me.brand_key) : [{ id: me.id, name: me.name }];
+  const want = String(req.query.location || me.id);
+  const ids = want === 'all' ? locs.map(l => l.id) : (locs.some(l => l.id === want) ? [want] : [me.id]);
+
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(new Date()); // YYYY-MM-DD
+  const isDay = (t) => /^\d{4}-\d{2}-\d{2}$/.test(String(t || ''));
+  const to = isDay(req.query.to) ? req.query.to : today;
+  let from = isDay(req.query.from) ? req.query.from : null;
+  if (!from) { const d = new Date(`${to}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 29); from = d.toISOString().slice(0, 10); }
+  if (from > to) from = to;
+  const start = pacificMidnightUtc(from);
+  const endDay = new Date(`${to}T12:00:00Z`); endDay.setUTCDate(endDay.getUTCDate() + 1);
+  const end = pacificMidnightUtc(endDay.toISOString().slice(0, 10));
+  if (!start || !end) return res.status(400).json({ error: 'Pick valid dates' });
+
+  const rows = db.prepare(`
+    SELECT o.id, o.restaurant_id, o.pickup_code, o.items, o.total, o.status, o.payment_status, o.pay_method, o.order_type, o.created_at, o.note
+    FROM orders o
+    WHERE o.restaurant_id IN (${ids.map(() => '?').join(',')}) AND o.source = 'phone' AND o.note LIKE 'Phone assistant%'
+      AND o.created_at >= ? AND o.created_at < ?
+    ORDER BY o.created_at DESC
+  `).all(...ids, sqlTime(start), sqlTime(end));
+
+  const paid = (o) => ['paid', 'paid_in_store'].includes(o.payment_status);
+  const cancelled = rows.filter(o => o.status === 'cancelled');
+  const live = rows.filter(o => o.status !== 'cancelled');
+  const completed = live.filter(o => paid(o) && ['ready', 'picked_up', 'completed', 'delivered'].includes(o.status));
+  const unpaid = live.filter(o => !paid(o));
+  const sum = (list) => Math.round(list.reduce((t, o) => t + Number(o.total || 0), 0) * 100) / 100;
+  const revenue = sum(completed);
+  const label = (id) => { const l = locs.find(x => x.id === id); return l ? (String(l.name).split(/\s+[—–-]\s+/)[1] || l.name) : ''; };
+
+  res.json({
+    from, to,
+    location: want === 'all' ? 'all' : ids[0],
+    locations: locs.map(l => ({ id: l.id, label: label(l.id) })),
+    received: rows.length,
+    completed: completed.length,
+    revenue,
+    average: completed.length ? Math.round((revenue / completed.length) * 100) / 100 : 0,
+    cancelled: cancelled.length,
+    unpaid: unpaid.length,
+    unpaid_value: sum(unpaid),
+    in_progress: live.filter(o => paid(o) && !completed.includes(o)).length,
+    recent: rows.slice(0, 25).map(o => {
+      let items = [];
+      try { items = JSON.parse(o.items || '[]'); } catch {}
+      return {
+        id: o.id, code: o.pickup_code, at: o.created_at, where: label(o.restaurant_id), type: o.order_type === 'dinein' ? 'Dine-in' : 'Takeout',
+        total: Number(o.total || 0), status: o.status, paid: paid(o), pay_method: o.pay_method,
+        items: items.map(i => `${i.quantity || 1} × ${i.name}`),
+        note: String(o.note || '').replace(/^Phone assistant:?\s*/, ''),
+      };
+    }),
+  });
+});
+
 app.get('/api/merchants/:id/stats', auth.authMiddleware, requireRestaurantOwnership, (req, res) => {
   const r = db.prepare('SELECT * FROM restaurants WHERE id = ?').get(req.params.id);
   if (!r) return res.status(404).json({ error: 'Restaurant not found' });

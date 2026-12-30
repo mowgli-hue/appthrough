@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { authHeaders } from '../utils/auth';
+import PhoneAiPanel from '../components/PhoneAiPanel';
 import { playNewOrderChime, autoUnlockOnFirstTap, startAlertLoop, stopAlertLoop } from '../utils/alertSound';
 import { timeAgo, minutesSince } from '../utils/time';
 import PhoneOrderSheet from '../components/PhoneOrderSheet';
@@ -225,6 +226,7 @@ function MerchantDashboard() {
         </button>
         <button className={tab === 'history' ? 'portal-tab active' : 'portal-tab'} onClick={() => setTab('history')}>History</button>
         <button className={tab === 'insights' ? 'portal-tab active' : 'portal-tab'} onClick={() => setTab('insights')}>Insights</button>
+        <button className={tab === 'phoneai' ? 'portal-tab active' : 'portal-tab'} onClick={() => setTab('phoneai')}>Phone AI</button>
         <button className={tab === 'statement' ? 'portal-tab active' : 'portal-tab'} onClick={() => setTab('statement')}>Statement</button>
         <button className={tab === 'menu' ? 'portal-tab active' : 'portal-tab'} onClick={() => setTab('menu')}>Menu</button>
       </div>
@@ -311,6 +313,8 @@ function MerchantDashboard() {
           ))}
         </div>
       )}
+
+      {tab === 'phoneai' && <PhoneAiPanel restaurantId={id} />}
 
       {tab === 'statement' && (
         <div className="stmt">
