@@ -1021,3 +1021,34 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 }
 @keyframes tabPop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .v2-tab, .v2-tab-pic, .app-tabbar .tab, .app-tabbar .tab .tab-ic { transition: none; animation: none; } }
+
+/* ---------- Desktop: the menu uses the whole screen ---------- */
+@media (min-width: 1024px) {
+  .v2 { --page-w: min(1560px, calc(100vw - 72px)); }
+  .v2-rest-hero { height: 340px; }
+  .v2-rest-info, .v2-tabs-inner, .v2-menu, .v2-search-row, .v2-search-meta, .sayit { max-width: var(--page-w); padding-left: 0; padding-right: 0; }
+  .v2-ordertype, .v2-appbanner, .v2-rewards-strip { max-width: var(--page-w); width: 100%; }
+  .v2-rest-info { margin-top: -84px; }
+  .v2-rest-info .v2-card { padding: 28px 32px; }
+  .v2-rest-name { font-size: 2.4rem; }
+  .v2-tabs-inner { gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+  .v2-tab { font-size: .95rem; padding: 10px 16px; }
+  .v2-menu { padding-top: 14px; }
+  .v2-menu-title { font-size: 1.7rem; margin-bottom: 16px; }
+  .v2-menu-section { padding-top: 28px; }
+  .v2-menu-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .v2 .menu-item.mi-pro { margin: 0 !important; height: 100%; box-sizing: border-box; padding: 18px !important; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+  .v2 .menu-item.mi-pro:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(74, 39, 17, .13) !important; border-color: #e3c294 !important; }
+  .v2 .menu-item.mi-pro .menu-item-header h4 { font-size: 1.08rem; }
+  .v2 .menu-item-media, .v2 .iv-md { width: 124px; min-width: 124px; }
+  .v2 .iv-md { height: 124px; }
+}
+@media (min-width: 1440px) {
+  .v2-menu-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 2000px) {
+  .v2-menu-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .navbar-container { max-width: min(1560px, calc(100vw - 72px)) !important; }
+}
