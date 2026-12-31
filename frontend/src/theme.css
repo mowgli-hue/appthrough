@@ -1252,3 +1252,13 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
 .v2-getapp:focus-visible { outline: 2px solid #fff5e2; outline-offset: 2px; }
 @media (hover: hover) { .v2-getapp:hover { background: rgba(255, 245, 226, .28); } }
 @media (min-width: 1024px) { .v2-getapp { top: 16px; right: 24px; height: 34px; font-size: .84rem; } }
+
+/* A note for the team on one item */
+.item-note { margin-top: 18px; }
+.item-note-open { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px dashed rgba(255, 245, 226, .5); color: #fff5e2; font-weight: 700; font-size: .95rem; -webkit-tap-highlight-color: transparent; }
+.item-note-open:focus-visible, .item-note textarea:focus-visible { outline: 2px solid var(--page-sun, #ffdd4a); outline-offset: 2px; }
+.item-note label { display: block; }
+.item-note textarea { display: block; width: 100%; box-sizing: border-box; resize: none; border-radius: 14px; border: 1.5px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .1); color: #fff5e2; font: inherit; font-size: 16px; line-height: 1.4; padding: 12px 14px; }
+.item-note textarea::placeholder { color: rgba(255, 245, 226, .55); }
+.item-note small { display: block; text-align: right; margin-top: 4px; font-size: .78rem; color: #a9cdb8; }
+@media (hover: hover) { .item-note-open:hover { border-style: solid; background: rgba(255, 255, 255, .1); } }

@@ -13,6 +13,8 @@ function MenuItem({ item, restaurant }) {
   const [selected, setSelected] = useState(0);
   const [qty, setQty] = useState(1);
   const [picks, setPicks] = useState({});
+  const [note, setNote] = useState('');
+  const [noteOpen, setNoteOpen] = useState(false);
 
   let options = null;
   try { options = item.options ? JSON.parse(item.options) : null; } catch {}
@@ -54,7 +56,7 @@ function MenuItem({ item, restaurant }) {
   const bump = () => { setPop(true); setTimeout(() => setPop(false), 900); };
   const addPlain = () => { addItem(item, restaurant); bump(); };
 
-  const openSheet = () => { setSelected(0); setQty(1); setPicks({}); setClosing(false); setSheetOpen(true); };
+  const openSheet = () => { setSelected(0); setQty(1); setPicks({}); setNote(''); setNoteOpen(false); setClosing(false); setSheetOpen(true); };
   const closeSheet = () => { setClosing(true); setTimeout(() => { setSheetOpen(false); setClosing(false); }, 220); };
 
   useEffect(() => {
@@ -67,10 +69,12 @@ function MenuItem({ item, restaurant }) {
     const opt = hasOptions ? options[selected] : null;
     const names = chosenNames();
     const base = opt ? variantId(opt) : item.id;
+    const say = note.replace(/\s+/g, ' ').trim().slice(0, 120);
     const line = {
       ...item,
-      id: names.length ? `${base}~${names.map(slug).join('+')}` : base,
-      name: `${item.name}${opt ? ` (${opt.name})` : ''}${names.length ? ` — ${names.join(', ')}` : ''}`,
+      id: `${names.length ? `${base}~${names.map(slug).join('+')}` : base}${say ? `~n${slug(say).slice(0, 40)}` : ''}`,
+      name: `${item.name}${opt ? ` (${opt.name})` : ''}${names.length ? ` — ${names.join(', ')}` : ''}${say ? ` — Note: ${say}` : ''}`,
+      ...(say ? { note: say } : {}),
       price: Math.round(((opt ? opt.price : item.price) + chosenExtra()) * 100) / 100,
       mods: names,
     };
@@ -153,6 +157,25 @@ function MenuItem({ item, restaurant }) {
                 </div>
               </div>
             ))}
+
+            <div className="sheet-group item-note">
+              {noteOpen ? (
+                <label>
+                  <span className="sheet-group-h">Note for the team <i>optional</i></span>
+                  <textarea
+                    value={note}
+                    onChange={e => setNote(e.target.value.slice(0, 120))}
+                    maxLength={120}
+                    rows={2}
+                    placeholder="No onions, cut in half, extra hot…"
+                    autoFocus
+                  />
+                  <small>{120 - note.length} left</small>
+                </label>
+              ) : (
+                <button type="button" className="item-note-open" onClick={() => setNoteOpen(true)}>+ Add a note for the team</button>
+              )}
+            </div>
 
             {myLines.length > 0 && (
               <div className="sheet-incart">

@@ -522,12 +522,14 @@ app.post('/api/orders', orderLimiter, (req, res) => {
       if (chosen.error) return res.status(409).json({ error: `${chosen.error} Remove it and add it again.` });
       price = Math.round((price + chosen.extra) * 100) / 100;
       name = mods.lineName(name, chosen.names);
+      const itemNote = mods.cleanNote(it.note); // for the team, shown on the ticket with the item
+      name = mods.noteName(name, itemNote);
       if (!(price >= 0)) return res.status(409).json({ error: `${label} cannot be ordered right now.` });
       if (Math.abs(price - Number(it.price)) > 0.005) {
         return res.status(409).json({ error: `The price of ${name} has changed to $${price.toFixed(2)}. Remove it from your order and add it again to continue.` });
       }
       const quantity = Math.min(50, Math.max(1, parseInt(it.quantity, 10) || 1));
-      clean.push({ id: mods.lineId(rawId, chosen.names), name, price, quantity, ...(chosen.names.length ? { mods: chosen.names } : {}) });
+      clean.push({ id: mods.noteId(mods.lineId(rawId, chosen.names), itemNote), name, price, quantity, ...(chosen.names.length ? { mods: chosen.names } : {}), ...(itemNote ? { note: itemNote } : {}) });
     }
     if (!clean.length && !req.body.reward_item_id) return res.status(400).json({ error: 'Your order is empty' });
     items.length = 0;
@@ -670,8 +672,10 @@ function createPhoneOrder(restaurant, body) {
     if (chosen.error) return { status: 400, json: { error: chosen.error } };
     price = Math.round((price + chosen.extra) * 100) / 100;
     name = mods.lineName(name, chosen.names);
+    const itemNote = mods.cleanNote(ri.note);
+    name = mods.noteName(name, itemNote);
     const quantity = Math.min(50, Math.max(1, parseInt(ri.quantity, 10) || 1));
-    items.push({ id: mods.lineId(ri.option ? `${mi.id}::${ri.option}` : mi.id, chosen.names), name, price, quantity, category: mi.category || '', ...(chosen.names.length ? { mods: chosen.names } : {}) });
+    items.push({ id: mods.noteId(mods.lineId(ri.option ? `${mi.id}::${ri.option}` : mi.id, chosen.names), itemNote), name, price, quantity, category: mi.category || '', ...(chosen.names.length ? { mods: chosen.names } : {}), ...(itemNote ? { note: itemNote } : {}) });
   }
 
   // Staff can add the caller's free reward item (their points are checked here)

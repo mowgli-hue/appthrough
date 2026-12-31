@@ -75,4 +75,14 @@ const baseId = (id) => String(id || '').split('~')[0];
 const lineId = (id, names) => (names && names.length ? `${id}~${names.map(n => norm(n).replace(/ /g, '-')).join('+')}` : id);
 const lineName = (name, names) => (names && names.length ? `${name} — ${names.join(', ')}` : name);
 
-module.exports = { groupsOf, describe, apply, baseId, lineId, lineName };
+// A customer's note on one item ("no onions", "cut in half"): plain text, one line, kept short
+const cleanNote = (t) => String(t || '').replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+const noteId = (id, note) => {
+  if (!note) return id;
+  let h = 0;
+  for (let i = 0; i < note.length; i++) h = (h * 31 + note.charCodeAt(i)) >>> 0;
+  return `${id}~n${h.toString(36)}`;
+};
+const noteName = (name, note) => (note ? `${name} — Note: ${note}` : name);
+
+module.exports = { groupsOf, describe, apply, baseId, lineId, lineName, cleanNote, noteId, noteName };

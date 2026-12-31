@@ -239,7 +239,7 @@ function Checkout() {
       headers: { 'Content-Type': 'application/json', ...customerHeaders() },
       body: JSON.stringify({
         restaurant_id: rid,
-        items: f.cart.items.map(i => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity, ...(Array.isArray(i.mods) && i.mods.length ? { mods: i.mods } : {}) })),
+        items: f.cart.items.map(i => ({ id: i.id, name: i.name, price: i.price, quantity: i.quantity, ...(Array.isArray(i.mods) && i.mods.length ? { mods: i.mods } : {}), ...(i.note ? { note: i.note } : {}) })),
         order_type: f.orderType,
         delivery_address: '',
         customer_name: f.name,
