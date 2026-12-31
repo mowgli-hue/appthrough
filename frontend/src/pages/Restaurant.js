@@ -172,7 +172,8 @@ function Restaurant() {
       </div>
 
       <div className="v2-rest-info">
-        <div className="v2-card">
+        <div className="v2-card v2-headcard">
+          <div className="v2-head-main">
           <h1 className="v2-rest-name">{multi ? brand : restaurant.name}</h1>
           {multi ? (
             <button type="button" className="v2-locbtn" onClick={() => setLocOpen(true)} aria-haspopup="dialog">
@@ -186,32 +187,23 @@ function Restaurant() {
           <div className="v2-rest-pills">
             <span className="v2-pill ok">● Taking orders</span>
             <span className="v2-pill"><Icon name="clock" size={14} /> {restaurant.delivery_time || '15–25 min'}</span>
+            {restaurant.rewards && !(restaurant.my_rewards && restaurant.my_rewards.points > 0) && (
+              <span className="v2-pill accent"><Icon name="gift" size={14} /> 1 point per $1 · {restaurant.rewards.label} at {restaurant.rewards.points_needed}</span>
+            )}
+          </div>
+          </div>
+          <div className="v2-ordertype" role="radiogroup" aria-label="Dine-in or takeout">
+            <button type="button" role="radio" aria-checked={orderType === 'dinein'} className={orderType === 'dinein' ? 'on' : ''} onClick={() => pickType('dinein')}>
+              <strong>Dine-in</strong><span>Eat here</span>
+            </button>
+            <button type="button" role="radio" aria-checked={orderType === 'pickup'} className={orderType === 'pickup' ? 'on' : ''} onClick={() => pickType('pickup')}>
+              <strong>Takeout</strong><span>Grab it and go</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <div className="v2-ordertype" role="radiogroup" aria-label="Dine-in or takeout">
-        <button type="button" role="radio" aria-checked={orderType === 'dinein'} className={orderType === 'dinein' ? 'on' : ''} onClick={() => pickType('dinein')}>
-          <strong>Dine-in</strong><span>Eat here</span>
-        </button>
-        <button type="button" role="radio" aria-checked={orderType === 'pickup'} className={orderType === 'pickup' ? 'on' : ''} onClick={() => pickType('pickup')}>
-          <strong>Takeout</strong><span>Grab it and go</span>
-        </button>
-      </div>
-
-      {!isNativeApp() && !bannerOff && (
-        <div className="v2-appbanner">
-          <img src="/favicon-64.png" alt="" />
-          <div>
-            <strong>Get the app</strong>
-            <span>Order {String(restaurant.name).split(/\s+[—–-]\s+/)[0]} in one tap{restaurant.rewards ? ' and collect points' : ''}.</span>
-          </div>
-          <a className="v2-appbanner-btn" href={storeUrl() || '/app'} target="_blank" rel="noopener noreferrer">Download</a>
-          <button type="button" className="v2-appbanner-x" aria-label="Hide" onClick={() => { setBannerOff(true); try { sessionStorage.setItem('appthru_banner_off', '1'); } catch {} }}>×</button>
-        </div>
-      )}
-
-      {restaurant.rewards && (
+      {restaurant.rewards && restaurant.my_rewards && restaurant.my_rewards.points > 0 && (
         <div className="v2-rewards-strip">
           <strong>Rewards</strong>
           {restaurant.my_rewards && restaurant.my_rewards.points > 0 ? (
@@ -302,6 +294,19 @@ function Restaurant() {
           </section>
         ))}
       </div>
+
+      {!isNativeApp() && !bannerOff && (
+        <div className="v2-appbanner">
+          <img src="/favicon-64.png" alt="" />
+          <div>
+            <strong>Get the app</strong>
+            <span>Order {String(restaurant.name).split(/\s+[—–-]\s+/)[0]} in one tap{restaurant.rewards ? ' and collect points' : ''}.</span>
+          </div>
+          <a className="v2-appbanner-btn" href={storeUrl() || '/app'} target="_blank" rel="noopener noreferrer">Download</a>
+          <button type="button" className="v2-appbanner-x" aria-label="Hide" onClick={() => { setBannerOff(true); try { sessionStorage.setItem('appthru_banner_off', '1'); } catch {} }}>×</button>
+        </div>
+      )}
+
 
       {itemCount > 0 && thisCart && (
         <button className="v2-cartbar" onClick={() => navigate('/checkout')}>
