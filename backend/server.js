@@ -429,13 +429,29 @@ app.get('/api/search', (req, res) => {
   res.json(items);
 });
 
-// Generate a short, human-friendly pickup code (e.g. "A7K4")
-function generatePickupCode(customerName) {
-  // Tag-style code: first letter of the customer's name + 2 digits (e.g. L-42)
+// Tag-style pickup code: first letter of the customer's name + 2 digits (e.g. L-42).
+// Never one that this restaurant already has on an open order or used in the last two days,
+// so two customers at the counter cannot be holding the same code.
+function generatePickupCode(customerName, restaurantId) {
   const m = String(customerName || '').trim().match(/[A-Za-z]/);
   const initial = m ? m[0].toUpperCase() : 'A';
-  const digits = String(Math.floor(Math.random() * 90) + 10); // 10-99
-  return `${initial}-${digits}`;
+  let taken = new Set();
+  if (restaurantId) {
+    try {
+      taken = new Set(db.prepare(`
+        SELECT pickup_code FROM orders WHERE restaurant_id = ? AND pickup_code LIKE ?
+          AND (created_at >= datetime('now', '-2 days') OR status IN ('preparing', 'ready', 'awaiting_payment'))
+      `).all(restaurantId, `${initial}-%`).map(r => r.pickup_code));
+    } catch {}
+  }
+  const free = [];
+  for (let n = 10; n <= 99; n++) if (!taken.has(`${initial}-${n}`)) free.push(n);
+  if (free.length) return `${initial}-${free[Math.floor(Math.random() * free.length)]}`;
+  for (let i = 0; i < 500; i++) { // all 90 two-digit codes in use: go to three digits
+    const code = `${initial}-${Math.floor(Math.random() * 900) + 100}`;
+    if (!taken.has(code)) return code;
+  }
+  return `${initial}-${Date.now() % 100000}`;
 }
 
 // Dish-aware prep estimate: drinks are fast, food takes longer
@@ -580,7 +596,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
   const total = Math.round((subtotal + delivery_fee + tax + service_fee) * 100) / 100;
 
   const orderId = uuidv4();
-  const pickupCode = type !== 'delivery' ? generatePickupCode(customer_name) : null;
+  const pickupCode = type !== 'delivery' ? generatePickupCode(customer_name, restaurant.id) : null;
   // Cash at pickup: goes straight to the kitchen, marked unpaid until staff collect
   if (payCash && restaurant.accept_cash === 0) {
     return res.status(400).json({ error: 'This restaurant does not take cash orders online' });
@@ -712,7 +728,7 @@ function createPhoneOrder(restaurant, body) {
   const service_fee = freeOrder ? 0 : PHONE_ORDER_FEE;
   const total = Math.round((subtotal + tax + service_fee) * 100) / 100;
   const orderId = uuidv4();
-  const pickupCode = generatePickupCode(customer_name);
+  const pickupCode = generatePickupCode(customer_name, restaurant.id);
 
   db.prepare(`
     INSERT INTO orders (
@@ -1169,7 +1185,7 @@ app.post('/api/agent/message', async (req, res) => {
   if (result.reply === '__PLACE_ORDER__') {
     const { subtotal, tax, serviceFee, total, platformFee } = agent.summarize(session);
     const orderId = uuidv4();
-    const pickupCode = generatePickupCode(session.name);
+    const pickupCode = generatePickupCode(session.name, session.restaurant.id);
     db.prepare(`
       INSERT INTO orders (
         id, restaurant_id, items, subtotal, delivery_fee, tax, service_fee, total,
