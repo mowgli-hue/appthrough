@@ -421,6 +421,13 @@ once('chaibar_kulcha_finger_food_v1', () => {
   if (n) console.log(`[menu] moved ${n} Stuff Kulcha items to Finger Food for The Chai Bar`);
 });
 
+// Mix Prantha Roll comes off the menu. It is switched off, not deleted, so past orders keep
+// their item and the owner can bring it back from the dashboard's Menu tab.
+once('chaibar_remove_mix_prantha_roll_v1', () => {
+  const n = db.prepare("UPDATE menu_items SET available = 0 WHERE lower(name) IN ('mix prantha roll', 'mix parantha roll', 'mix paratha roll') AND restaurant_id IN (SELECT id FROM restaurants WHERE name LIKE 'The Chai Bar%')").run().changes;
+  if (n) console.log(`[menu] Mix Prantha Roll switched off at ${n} Chai Bar locations`);
+});
+
 once('chaibar_bc_menu_v1', () => {
   const PRICES = [["Aloo Tikki Burger", 6.99, 7.99], ["Fully Loaded Burger", 9.99, 10.99], ["Paneer Noodle Burger", 9.49, 10.49], ["Spicy Paneer Burger", 8.49, 9.49], ["Tikki Noodle Burger", 8.49, 9.49], ["Veg Cheese Burger", 7.99, 8.99], ["Samosa Chaat", 7.99, 8.99], ["Spring Rolls", 9.99, 10.99], ["Tava Tikki Chaat", 9.99, 10.99], ["Veg Samosa 2pcs", 3.99, 4.99], ["Bread Pakora", 6.99, 7.99], ["Mix Pakora Platter", 13.99, 14.99], ["Paneer Pakora", 7.99, 8.99], ["Veg Pakora", 6.99, 7.99], ["Aloo Prantha", 4.49, 5.49], ["Methi Paratha", 4.29, 4.79], ["Cheese Toast", 4.99, 5.99], ["Cold Sandwich", 2.99, 3.99], ["Corn Mayo Sandwich", 7.99, 8.99], ["Grilled Veg Sandwich", 6.99, 7.99], ["Noodle Club Sandwich", 8.99, 9.99], ["Paneer Tka Tak", 7.99, 8.99], ["Special CB Sandwich", 8.99, 9.99], ["Almond Banana Shake", 6.49, 7.49], ["Blueberry Shake", 6.49, 6.99], ["Chocolate Shake", 5.99, 6.99], ["Mango Shake", 6.49, 7.49], ["Oreo Shake", 5.99, 6.99], ["Strawberry Shake", 5.99, 6.99], ["Vanilla Shake", 5.99, 6.99], ["Dahi", 2.49, 2.99], ["Canteen Bread(4pcs)", 5.99, 6.99], ["Brownie Sundae", 5.99, 4.99], ["Desi Biscuits", 4.25, 3.99], ["Fully Loaded Wrap", 9.99, 10.99], ["Spicy Paneer Wrap", 8.99, 9.99], ["Ultimate Veggie Wrap", 7.99, 8.99], ["Veg Noodle Wrap", 8.99, 9.99]];
   const ADD = [["Green Tea", 2.99, "Chai"], ["Black Coffee", 2.49, "Coffee"], ["Honey", 0.79, "Sides"], ["Biscoff Shake", 6.99, "Shakes"], ["Butterscotch Shake", 6.99, "Shakes"], ["Mango Banana Smoothie", 8.99, "Shakes"], ["Strawberry Banana Smoothie", 8.99, "Shakes"]];
