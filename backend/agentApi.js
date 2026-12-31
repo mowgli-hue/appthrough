@@ -200,6 +200,7 @@ function placeOrder(restaurant, body, createPhoneOrder) {
     customer_name: String(body.customer_name || '').trim() || 'Guest',
     customer_phone: hasPhone ? digits(body.customer_phone) : '',
     allow_no_phone: true,
+    notify_restaurant: true,
     order_type: /dine/.test(norm(body.order_type)) ? 'dinein' : 'pickup',
     pay_method: /link|text|online/.test(pay) ? 'link' : /cash/.test(pay) ? 'cash' : 'pickup',
     note: ['Phone assistant', hasPhone ? '' : 'NO TEXT - caller has the code', String(body.note || '').trim()].filter(Boolean).join(': ').slice(0, 300),

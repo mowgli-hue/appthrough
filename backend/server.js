@@ -733,6 +733,19 @@ function createPhoneOrder(restaurant, body) {
     id: orderId, customer_name, customer_phone: noPhone ? '' : phoneDigits,
     restaurant_name: restaurant.name, pickup_code: pickupCode, total, payLink: payMethod === 'link' && !freeOrder, cash: payMethod === 'cash' && !freeOrder,
   }).catch(() => {});
+  // Orders taken by the phone assistant arrive with nobody at the screen, so the restaurant
+  // gets the same new-order text and email as for an app order. Staff-entered ones do not.
+  if (body.notify_restaurant) {
+    sms.notifyRestaurantNewOrder(
+      { pickup_code: pickupCode, items, total, customer_name, note, location_name: restaurant.name, order_type: type },
+      restaurant.notification_phone,
+    ).catch(() => {});
+    email.notifyRestaurantNewOrder(
+      { pickup_code: pickupCode, items, total, customer_name, customer_phone: noPhone ? '' : phoneDigits, note, order_type: type },
+      restaurant.notification_email,
+      restaurant.name,
+    ).catch(() => {});
+  }
   clover.pushOrder({
     pickup_code: pickupCode, items, subtotal, tax, service_fee, total,
     customer_name, note, restaurant_name: restaurant.name, restaurant_id: restaurant.id, order_type: type, unpaid: !freeOrder, pay_method: payMethod,
