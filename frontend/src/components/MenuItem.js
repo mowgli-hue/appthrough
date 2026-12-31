@@ -51,7 +51,7 @@ function MenuItem({ item, restaurant }) {
   const myLines = cart.items.filter(i => i.id === item.id || String(i.id).startsWith(`${item.id}::`) || String(i.id).startsWith(`${item.id}~`));
   const totalInCart = needsSheet ? myLines.reduce((s, l) => s + l.quantity, 0) : (cartItem?.quantity || 0);
 
-  const bump = () => { setPop(true); setTimeout(() => setPop(false), 300); };
+  const bump = () => { setPop(true); setTimeout(() => setPop(false), 900); };
   const addPlain = () => { addItem(item, restaurant); bump(); };
 
   const openSheet = () => { setSelected(0); setQty(1); setPicks({}); setClosing(false); setSheetOpen(true); };
@@ -83,57 +83,34 @@ function MenuItem({ item, restaurant }) {
   const priceLabel = hasOptions
     ? `From $${fromPrice.toFixed(2)}`
     : `$${item.price.toFixed(2)}`;
-  const sheetTotal = needsSheet && sheetOpen ? (((hasOptions ? options[selected].price : item.price) + chosenExtra()) * qty) : 0;
+  const sheetTotal = sheetOpen ? (((hasOptions ? options[selected].price : item.price) + chosenExtra()) * qty) : 0;
 
-  const actionControl = needsSheet ? (
-    <button
-      className={`add-btn ${pop ? 'pop' : ''}`}
-      onClick={openSheet}
-      aria-label={`Choose options for ${item.name}`}
-    >
-      {totalInCart > 0 ? totalInCart : '+'}
-    </button>
-  ) : cartItem ? (
-    <div className={`item-stepper ${pop ? 'pop' : ''}`}>
-      <button className="stepper-btn" onClick={() => removeItem(item.id)} aria-label="Remove one">−</button>
-      <span className="stepper-qty">{cartItem.quantity}</span>
-      <button className="stepper-btn stepper-add" onClick={addPlain} aria-label="Add one">+</button>
-    </div>
-  ) : (
-    <button className={`add-btn ${pop ? 'pop' : ''}`} onClick={addPlain} aria-label={`Add ${item.name}`}>
-      +
-    </button>
-  );
+  // The whole tile opens the item's own page; the round button adds straight away when there is nothing to choose
+  const quickAdd = (e) => { e.stopPropagation(); if (needsSheet) openSheet(); else addPlain(); };
 
   return (
-    <div className={`menu-item mi-pro ${totalInCart ? 'menu-item-selected' : ''}`}>
-      <div className="menu-item-info">
-        <div className="menu-item-header">
-          <h4>{item.name}{item.popular === 1 && <span className="popular-badge">Popular</span>}</h4>
-        </div>
-        {item.description && <p className="menu-item-description">{item.description}</p>}
-        <p className="menu-item-price">
-          {priceLabel}
-          {hasOptions && <span className="size-hint">{options.map(o => o.name).join(' / ')}</span>}
-        </p>
-      </div>
-      <div className="menu-item-media">
-        <ItemVisual item={item} />
-        <div className="menu-item-float">{actionControl}</div>
-      </div>
+    <div className={`menu-item mi-tile ${totalInCart ? 'mi-in-cart' : ''} ${pop ? 'mi-added' : ''}`}>
+      <button type="button" className="mi-tile-hit" onClick={openSheet} aria-label={`${item.name}, ${priceLabel}. Open`}>
+        <ItemVisual item={item} size="tile" />
+        <span className="mi-tile-name">{item.name}</span>
+        <span className="mi-tile-price">{priceLabel}</span>
+      </button>
+      <button type="button" className="mi-tile-add" onClick={quickAdd} aria-label={needsSheet ? `Choose options for ${item.name}` : `Add ${item.name}`}>
+        {totalInCart > 0 ? totalInCart : '+'}
+      </button>
+      {pop && <span className="mi-tile-toast" aria-hidden="true">Added</span>}
 
-      {needsSheet && sheetOpen && (
-        <div className={`sheet-overlay ${closing ? 'sheet-closing' : ''}`} onClick={closeSheet}>
-          <div className="option-sheet" onClick={e => e.stopPropagation()}>
-            <div className="sheet-grabber" />
-            <div className="sheet-head">
-              <ItemVisual item={item} size="sheet" />
-              <div>
-                <h3 className="sheet-title">{item.name}</h3>
-                <p className="sheet-sub">{hasOptions ? (hasChoices ? 'Size and how you like it' : 'Choose your size') : 'Make it your way'}</p>
-              </div>
-              <button className="sheet-close" onClick={closeSheet} aria-label="Close">×</button>
+      {sheetOpen && (
+        <div className={`item-page ${closing ? 'item-page-closing' : ''}`} role="dialog" aria-modal="true" aria-label={item.name}>
+          <div className="item-page-in">
+            <div className="item-page-top">
+              <button type="button" className="item-page-back" onClick={closeSheet} aria-label="Back to the menu">←</button>
+              <span>{restaurant && restaurant.name ? String(restaurant.name).split(/\s+[—–-]\s+/)[0] : ''}</span>
+              <i />
             </div>
+            <h3 className="item-page-title">{item.name}</h3>
+            <div className="item-page-pic"><ItemVisual item={item} size="hero" /></div>
+            {item.description && <p className="item-page-desc">{item.description}</p>}
 
             <div className="sheet-scroll">
             {hasOptions && (
@@ -197,7 +174,7 @@ function MenuItem({ item, restaurant }) {
                 <button className="stepper-btn stepper-add" onClick={() => setQty(q => Math.min(20, q + 1))} aria-label="More">+</button>
               </div>
               <button className="sheet-add-btn" onClick={confirmAdd}>
-                Add to cart · ${sheetTotal.toFixed(2)}
+                Add to bag <b>${sheetTotal.toFixed(2)}</b>
               </button>
             </div>
           </div>
