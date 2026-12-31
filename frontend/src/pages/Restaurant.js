@@ -23,9 +23,6 @@ function Restaurant() {
   // The menu opens on its categories; tapping one shows only that category's items
   const [openCat, setOpenCat] = useState(null);
   useEffect(() => { setOpenCat(null); }, [id]);
-  // A category opens on its first few items; one tap shows the rest
-  const [seeAll, setSeeAll] = useState(false);
-  useEffect(() => { setSeeAll(false); }, [openCat]);
   useEffect(() => {
     const onPop = () => setOpenCat((window.history.state && window.history.state.atCat) || null);
     window.addEventListener('popstate', onPop);
@@ -80,7 +77,10 @@ function Restaurant() {
   }
 
   const restaurantInfo = { id: restaurant.id, name: restaurant.name, delivery_fee: restaurant.delivery_fee };
-  const cats = Object.keys(restaurant.menu || {});
+  // Add-ons (butter, toppings, dips, extras) come after the dishes they go with, and a
+  // category left with nothing but add-ons is not offered as a place to start
+  const isAddOn = (it) => /^(butter|dahi|honey|mix pickle)$|topping|dipping|^extra |^add /i.test(String(it.name || '').trim());
+  const cats = Object.keys(restaurant.menu || {}).filter(c => (restaurant.menu[c] || []).some(it => !isAddOn(it)));
   // A small picture on each category tab: the first photo in that category
   const catPic = (c) => ((restaurant.menu || {})[c] || []).map(i => i.image).find(Boolean) || '';
   const menuTop = () => setTimeout(() => {
@@ -104,7 +104,6 @@ function Restaurant() {
     else setOpenCat(null);
     menuTop();
   };
-  const firstFew = typeof window !== 'undefined' && window.innerWidth >= 1024 ? 10 : 6;
   const thisCart = cart.restaurantId === restaurant.id;
 
   // Menu search: matches item name, description, or category (case/accent-insensitive)
@@ -114,7 +113,7 @@ function Restaurant() {
   const shownMenu = Object.entries(restaurant.menu || {})
     .map(([category, items]) => [category, searching
       ? items.filter(it => norm(`${it.name} ${it.description || ''} ${category}`).includes(q))
-      : items])
+      : [...items.filter(it => !isAddOn(it)), ...items.filter(isAddOn)]])
     .filter(([, items]) => items.length > 0);
   const resultCount = shownMenu.reduce((n, [, items]) => n + items.length, 0);
   const onSearch = (v) => {
@@ -291,11 +290,8 @@ function Restaurant() {
           <section key={category} className="v2-menu-section" id={`cat-${category}`} data-cat={category}>
             <h2 className="v2-menu-title">{category}</h2>
             <div className="v2-menu-list">
-              {(searching || seeAll || cats.length <= 1 ? items : items.slice(0, firstFew)).map(item => <MenuItem key={item.id} item={item} restaurant={restaurantInfo} />)}
+              {items.map(item => <MenuItem key={item.id} item={item} restaurant={restaurantInfo} />)}
             </div>
-            {!searching && !seeAll && cats.length > 1 && items.length > firstFew && (
-              <button type="button" className="v2-seeall" onClick={() => setSeeAll(true)}>See all {items.length} items</button>
-            )}
           </section>
         ))}
       </div>
