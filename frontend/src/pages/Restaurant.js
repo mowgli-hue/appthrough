@@ -169,12 +169,12 @@ function Restaurant() {
         {homeRestaurantId() !== restaurant.id && (
           <button className="v2-back" onClick={() => (homeRestaurantId() ? navigate(homePath()) : window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="Back">←</button>
         )}
+        <h1 className="v2-hero-name">{multi ? brand : restaurant.name}</h1>
       </div>
 
       <div className="v2-rest-info">
         <div className="v2-card v2-headcard">
           <div className="v2-head-main">
-          <h1 className="v2-rest-name">{multi ? brand : restaurant.name}</h1>
           {multi ? (
             <button type="button" className="v2-locbtn" onClick={() => setLocOpen(true)} aria-haspopup="dialog">
               <Icon name="pin" size={18} />

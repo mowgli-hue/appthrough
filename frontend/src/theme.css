@@ -1232,3 +1232,16 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
   .v2-headcard .v2-ordertype button { min-height: 48px; }
   .v2-appbanner { max-width: 720px; }
 }
+
+/* ================= The name sits on a dimmed photo; the banner is a short strip ================= */
+.v2-rest-hero { height: calc(104px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); box-sizing: border-box; display: flex; align-items: center; justify-content: center; }
+.v2-rest-hero::after { background: linear-gradient(180deg, rgba(28, 12, 6, .58), rgba(28, 12, 6, .72)); }
+.v2-hero-name { position: relative; z-index: 1; margin: 0; padding: 0 56px 14px; text-align: center; font-family: var(--display, "Calistoga", Georgia, serif); font-weight: 400; font-size: clamp(1.9rem, 8vw, 2.6rem); line-height: 1; color: #fff5e2; text-shadow: 0 2px 14px rgba(0, 0, 0, .45); text-wrap: balance; }
+.v2-rest-info { margin-top: -20px; }
+.v2-rest-info .v2-card.v2-headcard { padding: 12px; gap: 10px; }
+@media (min-width: 1024px) {
+  .v2-rest-hero { height: 150px; }
+  .v2-hero-name { font-size: 3.2rem; padding-bottom: 22px; }
+  .v2-rest-info { margin-top: -30px; }
+  .v2-rest-info .v2-card.v2-headcard { padding: 14px 20px; }
+}
