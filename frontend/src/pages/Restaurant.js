@@ -21,6 +21,17 @@ function Restaurant() {
   const cartTotal = Math.round((subtotal + tax + (Number(restaurant && restaurant.customer_fee) || 0)) * 100) / 100;
   const [loading, setLoading] = useState(true);
   const [activeCat, setActiveCat] = useState('');
+  // The menu opens on its categories; tapping one shows only that category's items
+  const [openCat, setOpenCat] = useState(null);
+  useEffect(() => { setOpenCat(null); }, [id]);
+  // A category opens on its first few items; one tap shows the rest
+  const [seeAll, setSeeAll] = useState(false);
+  useEffect(() => { setSeeAll(false); }, [openCat]);
+  useEffect(() => {
+    const onPop = () => setOpenCat((window.history.state && window.history.state.atCat) || null);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   const [query, setQuery] = useState('');
   const tabsRef = useRef(null);
 
@@ -73,13 +84,28 @@ function Restaurant() {
   const cats = Object.keys(restaurant.menu || {});
   // A small picture on each category tab: the first photo in that category
   const catPic = (c) => ((restaurant.menu || {})[c] || []).map(i => i.image).find(Boolean) || '';
-  const goCat = (c) => {
-    setActiveCat(c);
-    const sec = document.getElementById(`cat-${c}`);
+  const menuTop = () => setTimeout(() => {
+    const menu = document.querySelector('.v2-menu');
     const bar = document.querySelector('.v2-tabs');
-    const offset = (bar ? bar.offsetHeight : 56) + 8;
-    if (sec) window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - offset, behavior: 'smooth' });
+    if (menu) window.scrollTo({ top: Math.max(0, menu.offsetTop - (bar ? bar.offsetHeight : 0) - 6), behavior: 'auto' });
+  }, 0);
+  // The phone's back button returns to the categories instead of leaving the restaurant
+  const openCategory = (c) => {
+    setOpenCat(c); setActiveCat(c);
+    try { window.history.pushState({ ...(window.history.state || {}), atCat: c }, ''); } catch {}
+    menuTop();
   };
+  const switchCategory = (c) => {
+    setOpenCat(c); setActiveCat(c);
+    try { window.history.replaceState({ ...(window.history.state || {}), atCat: c }, ''); } catch {}
+    menuTop();
+  };
+  const allCategories = () => {
+    if (window.history.state && window.history.state.atCat) window.history.back();
+    else setOpenCat(null);
+    menuTop();
+  };
+  const firstFew = typeof window !== 'undefined' && window.innerWidth >= 1024 ? 10 : 6;
   const thisCart = cart.restaurantId === restaurant.id;
 
   // Menu search: matches item name, description, or category (case/accent-insensitive)
@@ -225,10 +251,10 @@ function Restaurant() {
             {query && <button type="button" className="v2-search-x" onClick={() => setQuery('')} aria-label="Clear search">×</button>}
           </label>
         </div>
-        {cats.length > 1 && !searching && (
+        {cats.length > 1 && !searching && openCat && (
           <div className="v2-tabs-inner" ref={tabsRef}>
             {cats.map(c => (
-              <button key={c} className={`v2-tab ${activeCat === c ? 'on' : ''}`} onClick={() => goCat(c)}>
+              <button key={c} className={`v2-tab ${openCat === c ? 'on' : ''}`} onClick={() => switchCategory(c)}>
                 {catPic(c) && <img className="v2-tab-pic" src={catPic(c)} alt="" loading="lazy" />}
                 <span>{c}</span>
               </button>
@@ -247,12 +273,32 @@ function Restaurant() {
             <button className="v2-btn ghost" onClick={() => setQuery('')}>Show full menu</button>
           </div>
         )}
-        {shownMenu.map(([category, items]) => (
+        {!searching && !openCat && cats.length > 1 && (
+          <>
+            <h2 className="v2-crave">What are you craving?</h2>
+            <div className="v2-cats">
+              {cats.map(c => (
+                <button key={c} type="button" className="v2-cat" onClick={() => openCategory(c)}>
+                  <span className="v2-cat-pic">{catPic(c) && <img src={catPic(c)} alt="" loading="lazy" />}</span>
+                  <span className="v2-cat-name">{c} <i aria-hidden="true">↗</i></span>
+                  <span className="v2-cat-n">{(restaurant.menu[c] || []).length} items</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {!searching && openCat && cats.length > 1 && (
+          <button type="button" className="v2-allcats" onClick={allCategories}>← All categories</button>
+        )}
+        {shownMenu.filter(([category]) => searching || cats.length <= 1 || category === openCat).map(([category, items]) => (
           <section key={category} className="v2-menu-section" id={`cat-${category}`} data-cat={category}>
             <h2 className="v2-menu-title">{category}</h2>
             <div className="v2-menu-list">
-              {items.map(item => <MenuItem key={item.id} item={item} restaurant={restaurantInfo} />)}
+              {(searching || seeAll || cats.length <= 1 ? items : items.slice(0, firstFew)).map(item => <MenuItem key={item.id} item={item} restaurant={restaurantInfo} />)}
             </div>
+            {!searching && !seeAll && cats.length > 1 && items.length > firstFew && (
+              <button type="button" className="v2-seeall" onClick={() => setSeeAll(true)}>See all {items.length} items</button>
+            )}
           </section>
         ))}
       </div>
