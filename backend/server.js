@@ -665,9 +665,12 @@ function createPhoneOrder(restaurant, body) {
   const phoneDigits = String(body.customer_phone || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
   const note = String(body.note || '').trim().slice(0, 300);
   const type = body.order_type === 'dinein' ? 'dinein' : 'pickup';
-  const payMethod = ['link', 'cash'].includes(body.pay_method) ? body.pay_method : 'pickup';
+  // The phone assistant may not be able to see the caller's number. The order still goes in:
+  // no texts, and they pay at the counter with the pickup code they were told on the call.
+  const noPhone = Boolean(body.allow_no_phone) && phoneDigits.length !== 10;
+  const payMethod = noPhone ? (body.pay_method === 'cash' ? 'cash' : 'pickup') : ['link', 'cash'].includes(body.pay_method) ? body.pay_method : 'pickup';
   if (!customer_name) return { status: 400, json: { error: "Enter the customer's name" } };
-  if (phoneDigits.length !== 10) return { status: 400, json: { error: 'Enter a 10-digit phone number' } };
+  if (phoneDigits.length !== 10 && !noPhone) return { status: 400, json: { error: 'Enter a 10-digit phone number' } };
 
   const reqItems = Array.isArray(body.items) ? body.items.slice(0, 60) : [];
   const wantsReward = Boolean(body.reward_item_id);
@@ -718,7 +721,7 @@ function createPhoneOrder(restaurant, body) {
       payment_status, source
     ) VALUES (?, ?, ?, ?, 0, ?, ?, ?, '', ?, ?, ?, ?, 'preparing', ?, 'unpaid', 'phone')
   `).run(orderId, restaurant.id, JSON.stringify(items), subtotal, tax, service_fee, total,
-    type, pickupCode, customer_name, phoneDigits, note);
+    type, pickupCode, customer_name, noPhone ? '' : phoneDigits, note);
   db.prepare('UPDATE orders SET pay_method = ? WHERE id = ?').run(payMethod === 'pickup' ? 'tap' : payMethod, orderId);
   if (claim) {
     db.prepare('UPDATE orders SET reward_value = ? WHERE id = ?').run(claim.value, orderId);
@@ -727,7 +730,7 @@ function createPhoneOrder(restaurant, body) {
   if (freeOrder) db.prepare("UPDATE orders SET payment_status = 'paid', pay_method = 'reward' WHERE id = ?").run(orderId);
 
   sms.notifyPhoneOrderPlaced({
-    id: orderId, customer_name, customer_phone: phoneDigits,
+    id: orderId, customer_name, customer_phone: noPhone ? '' : phoneDigits,
     restaurant_name: restaurant.name, pickup_code: pickupCode, total, payLink: payMethod === 'link' && !freeOrder, cash: payMethod === 'cash' && !freeOrder,
   }).catch(() => {});
   clover.pushOrder({

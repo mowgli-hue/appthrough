@@ -193,14 +193,16 @@ function placeOrder(restaurant, body, createPhoneOrder) {
     lines.push({ menu_item_id: mi.id, option, quantity: Math.max(1, Math.min(50, parseInt(it.quantity, 10) || 1)), mods: chosen.names });
   }
   if (!lines.length) return { error: 'There are no items in the order.' };
-  if (digits(body.customer_phone).length !== 10) return { error: "A 10-digit mobile number is needed for the customer's text updates." };
+  // No number (hidden caller ID, or the agent could not see it): place it anyway, without texts
+  const hasPhone = digits(body.customer_phone).length === 10;
   const pay = norm(body.pay_method);
   const out = createPhoneOrder(target, {
-    customer_name: body.customer_name,
-    customer_phone: digits(body.customer_phone),
+    customer_name: String(body.customer_name || '').trim() || 'Guest',
+    customer_phone: hasPhone ? digits(body.customer_phone) : '',
+    allow_no_phone: true,
     order_type: /dine/.test(norm(body.order_type)) ? 'dinein' : 'pickup',
     pay_method: /link|text|online/.test(pay) ? 'link' : /cash/.test(pay) ? 'cash' : 'pickup',
-    note: ['Phone assistant', String(body.note || '').trim()].filter(Boolean).join(': ').slice(0, 300),
+    note: ['Phone assistant', hasPhone ? '' : 'NO TEXT - caller has the code', String(body.note || '').trim()].filter(Boolean).join(': ').slice(0, 300),
     items: lines,
   });
   if (out.status !== 201) return { error: out.json.error || 'The order could not be placed.' };
@@ -212,7 +214,10 @@ function placeOrder(restaurant, body, createPhoneOrder) {
     items: o.items.map(i => ({ name: i.name, quantity: i.quantity, price: i.price })),
     subtotal: o.subtotal, tax: o.tax, total: o.total,
     payment: o.pay_method === 'link' ? 'A payment link was texted to the customer.' : o.pay_method === 'cash' ? 'Customer pays cash at the counter.' : 'Customer pays by card at the counter.',
-    say_to_customer: `Your pickup code is ${o.pickup_code}. App-Thru is texting you the code now, and again when it is ready. You can track the order from that text.`,
+    say_to_customer: hasPhone
+      ? `Your pickup code is ${o.pickup_code}. App-Thru is texting you the code now, and again when it is ready. You can track the order from that text.`
+      : `Your pickup code is ${o.pickup_code}. Say that code at the counter and pay there. No text will be sent, so ask them to remember the code.`,
+    text_sent: hasPhone,
   };
 }
 
