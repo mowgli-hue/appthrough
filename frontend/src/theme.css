@@ -1245,3 +1245,10 @@ html.lx-on, html.lx-on body { overflow-x: clip !important; overflow-y: visible !
   .v2-rest-info { margin-top: -30px; }
   .v2-rest-info .v2-card.v2-headcard { padding: 14px 20px; }
 }
+
+/* A small "get the app" pill on the photo strip, in place of the big banner */
+.v2-getapp { position: absolute; z-index: 2; top: calc(12px + env(safe-area-inset-top)); right: 12px; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px 0 9px; border-radius: 999px; background: rgba(255, 245, 226, .16); border: 1px solid rgba(255, 245, 226, .45); color: #fff5e2; font-size: .78rem; font-weight: 700; text-decoration: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: background .16s ease; }
+.v2-getapp:active { background: rgba(255, 245, 226, .3); }
+.v2-getapp:focus-visible { outline: 2px solid #fff5e2; outline-offset: 2px; }
+@media (hover: hover) { .v2-getapp:hover { background: rgba(255, 245, 226, .28); } }
+@media (min-width: 1024px) { .v2-getapp { top: 16px; right: 24px; height: 34px; font-size: .84rem; } }

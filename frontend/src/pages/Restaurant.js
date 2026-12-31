@@ -17,7 +17,6 @@ function Restaurant() {
   const [locOpen, setLocOpen] = useState(false);
   const [orderType, setOrderTypeState] = useState(getOrderType);
   const pickType = (t) => { setOrderTypeState(t); saveOrderType(t); };
-  const [bannerOff, setBannerOff] = useState(() => { try { return sessionStorage.getItem('appthru_banner_off') === '1'; } catch { return false; } });
   const cartTotal = Math.round((subtotal + tax + (Number(restaurant && restaurant.customer_fee) || 0)) * 100) / 100;
   const [loading, setLoading] = useState(true);
   const [activeCat, setActiveCat] = useState('');
@@ -170,6 +169,12 @@ function Restaurant() {
           <button className="v2-back" onClick={() => (homeRestaurantId() ? navigate(homePath()) : window.history.length > 1 ? navigate(-1) : navigate('/'))} aria-label="Back">←</button>
         )}
         <h1 className="v2-hero-name">{multi ? brand : restaurant.name}</h1>
+        {!isNativeApp() && (
+          <a className="v2-getapp" href={storeUrl() || '/app'} target="_blank" rel="noopener noreferrer" aria-label="Get the App-Thru app">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
+            App
+          </a>
+        )}
       </div>
 
       <div className="v2-rest-info">
@@ -294,19 +299,6 @@ function Restaurant() {
           </section>
         ))}
       </div>
-
-      {!isNativeApp() && !bannerOff && (
-        <div className="v2-appbanner">
-          <img src="/favicon-64.png" alt="" />
-          <div>
-            <strong>Get the app</strong>
-            <span>Order {String(restaurant.name).split(/\s+[—–-]\s+/)[0]} in one tap{restaurant.rewards ? ' and collect points' : ''}.</span>
-          </div>
-          <a className="v2-appbanner-btn" href={storeUrl() || '/app'} target="_blank" rel="noopener noreferrer">Download</a>
-          <button type="button" className="v2-appbanner-x" aria-label="Hide" onClick={() => { setBannerOff(true); try { sessionStorage.setItem('appthru_banner_off', '1'); } catch {} }}>×</button>
-        </div>
-      )}
-
 
       {itemCount > 0 && thisCart && (
         <button className="v2-cartbar" onClick={() => navigate('/checkout')}>
