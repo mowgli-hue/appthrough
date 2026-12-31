@@ -247,17 +247,17 @@ function releasePaidOrder(orderId, paymentId, why) {
     }).catch(() => {});
   }
   sms.notifyRestaurantNewOrder(
-    { pickup_code: ord.pickup_code, items: ord.items, total: ord.total, customer_name: ord.customer_name, note: ord.note, location_name: ord.restaurant_name },
+    { pickup_code: ord.pickup_code, items: ord.items, total: ord.total, customer_name: ord.customer_name, note: ord.note, location_name: ord.restaurant_name, order_type: ord.order_type },
     ord.notification_phone,
   ).catch(() => {});
   email.notifyRestaurantNewOrder(
-    { pickup_code: ord.pickup_code, items: ord.items, total: ord.total, customer_name: ord.customer_name, customer_phone: ord.customer_phone, note: ord.note },
+    { pickup_code: ord.pickup_code, items: ord.items, total: ord.total, customer_name: ord.customer_name, customer_phone: ord.customer_phone, note: ord.note, order_type: ord.order_type },
     ord.notification_email, ord.restaurant_name,
   ).catch(() => {});
   clover.pushOrder({
     pickup_code: ord.pickup_code, items: JSON.parse(ord.items || '[]'),
     subtotal: ord.subtotal, tax: ord.tax, service_fee: ord.service_fee, total: ord.total,
-    customer_name: ord.customer_name, note: ord.note, restaurant_name: ord.restaurant_name, restaurant_id: ord.restaurant_id,
+    customer_name: ord.customer_name, note: ord.note, restaurant_name: ord.restaurant_name, restaurant_id: ord.restaurant_id, order_type: ord.order_type,
   }).catch(() => {});
   return true;
 }
@@ -622,17 +622,17 @@ app.post('/api/orders', orderLimiter, (req, res) => {
       }).catch(() => {});
     }
     sms.notifyRestaurantNewOrder(
-      { pickup_code: pickupCode, items, total, customer_name, note, location_name: restaurant.name },
+      { pickup_code: pickupCode, items, total, customer_name, note, location_name: restaurant.name, order_type: type },
       restaurant.notification_phone,
     ).catch(() => {});
     email.notifyRestaurantNewOrder(
-      { pickup_code: pickupCode, items, total, customer_name, customer_phone, note },
+      { pickup_code: pickupCode, items, total, customer_name, customer_phone, note, order_type: type },
       restaurant.notification_email,
       restaurant.name,
     ).catch(() => {});
     clover.pushOrder({
       pickup_code: pickupCode, items, subtotal, tax, service_fee, total,
-      customer_name, note, restaurant_name: restaurant.name, restaurant_id: restaurant.id,
+      customer_name, note, restaurant_name: restaurant.name, restaurant_id: restaurant.id, order_type: type,
       unpaid: payCash && !freeOrder, pay_method: payCash && !freeOrder ? 'cash' : null,
     }).then(cid => {
       if (typeof cid === 'string') db.prepare('UPDATE orders SET clover_order_id = ? WHERE id = ?').run(cid, orderId);
@@ -732,7 +732,7 @@ function createPhoneOrder(restaurant, body) {
   }).catch(() => {});
   clover.pushOrder({
     pickup_code: pickupCode, items, subtotal, tax, service_fee, total,
-    customer_name, note, restaurant_name: restaurant.name, restaurant_id: restaurant.id, unpaid: !freeOrder, pay_method: payMethod,
+    customer_name, note, restaurant_name: restaurant.name, restaurant_id: restaurant.id, order_type: type, unpaid: !freeOrder, pay_method: payMethod,
   }).then(cid => {
     if (typeof cid === 'string') db.prepare('UPDATE orders SET clover_order_id = ? WHERE id = ?').run(cid, orderId);
   }).catch(() => {});

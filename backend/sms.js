@@ -87,7 +87,7 @@ async function sendReceipt(order) {
     .join(', ');
   await sendSMS(
     order.customer_phone,
-    `App-Thru Receipt\n${order.restaurant_name}\n${items}\nTotal: $${order.total.toFixed(2)}\nPickup code: ${order.pickup_code}\nThank you!`
+    `App-Thru Receipt\n${order.restaurant_name}\n${order.order_type === 'dinein' ? 'Dine-in\n' : order.order_type === 'pickup' ? 'Takeout\n' : ''}${items}\nTotal: $${order.total.toFixed(2)}\nPickup code: ${order.pickup_code}\nThank you!`
   );
 }
 
@@ -103,7 +103,7 @@ async function notifyRestaurantNewOrder(order, notificationPhone) {
   const noteTxt = order.note ? ` — Note: "${order.note}"` : '';
   await sendSMS(
     notificationPhone,
-    `${order.location_name ? order.location_name + ' — ' : ''}NEW ORDER ${order.pickup_code || ''} — ${items} — $${Number(order.total).toFixed(2)} — ${order.customer_name || 'Guest'}${noteTxt}`
+    `${order.location_name ? order.location_name + ' — ' : ''}NEW ORDER ${order.pickup_code || ''}${order.order_type === 'dinein' ? ' — DINE-IN' : order.order_type === 'pickup' ? ' — TAKEOUT' : ''} — ${items} — $${Number(order.total).toFixed(2)} — ${order.customer_name || 'Guest'}${noteTxt}`
   );
 }
 

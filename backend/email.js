@@ -44,6 +44,7 @@ async function notifyRestaurantNewOrder(order, toEmail, locationName) {
     <div style="font-family:Arial,sans-serif;max-width:480px">
       <h2 style="color:#00994f;margin:0 0 4px">New order — ${locationName || ''}</h2>
       <p style="font-size:28px;font-weight:800;letter-spacing:3px;margin:8px 0">${order.pickup_code || ''}</p>
+      ${order.order_type === 'dinein' || order.order_type === 'pickup' ? `<p style="font-size:16px;font-weight:800;margin:0 0 8px">${order.order_type === 'dinein' ? 'DINE-IN' : 'TAKEOUT'}</p>` : ''}
       <p><strong>${order.customer_name || 'Guest'}</strong>${order.customer_phone ? ' · ' + order.customer_phone : ''}</p>
       ${order.note ? `<p style="background:#fff8e6;border:1px solid #f0d48a;border-radius:8px;padding:8px 12px">Note: <strong>${order.note}</strong></p>` : ''}
       <ul style="font-size:15px">${items}</ul>

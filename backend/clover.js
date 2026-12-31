@@ -83,7 +83,9 @@ async function pushOrder(order) {
     return false;
   }
   try {
-    const title = `${order.unpaid && order.pay_method !== 'cash' ? 'PHONE ' : 'App-Thru '}${order.pickup_code}${order.customer_name ? ' - ' + order.customer_name : ''}${order.unpaid ? (order.pay_method === 'cash' ? ' - CASH AT PICKUP' : ' - PAY AT PICKUP') : ''}`;
+    // Dine-in or takeout leads the ticket so whoever bags it sees it first
+    const where = order.order_type === 'dinein' ? 'DINE-IN' : order.order_type === 'pickup' ? 'TAKEOUT' : '';
+    const title = `${order.unpaid && order.pay_method !== 'cash' ? 'PHONE ' : 'App-Thru '}${order.pickup_code}${where ? ' - ' + where : ''}${order.customer_name ? ' - ' + order.customer_name : ''}${order.unpaid ? (order.pay_method === 'cash' ? ' - CASH AT PICKUP' : ' - PAY AT PICKUP') : ''}`;
     const unpaid = Boolean(order.unpaid);
     const how = order.pay_method === 'cash' ? 'CASH' : 'TAP';
     const noteParts = [title, unpaid ? `NOT PAID - collect ${how} at pickup` : 'PAID ONLINE (Stripe)'];
