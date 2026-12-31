@@ -17,6 +17,8 @@ function RestaurantAdmin() {
     accept_cash: true,
     processing_fee_payer: 'appthru',
     delivery_time: '',
+    open_time: '',
+    close_time: '',
     appthru_fee_payer: 'restaurant',
     rewards_enabled: false,
     rewards_points: 30,
@@ -66,6 +68,8 @@ function RestaurantAdmin() {
           accept_cash: data.accept_cash !== 0,
           processing_fee_payer: data.processing_fee_payer === 'restaurant' ? 'restaurant' : 'appthru',
           delivery_time: data.delivery_time || '',
+          open_time: data.open_time || '',
+          close_time: data.close_time || '',
           appthru_fee_payer: data.appthru_fee_payer === 'customer' ? 'customer' : 'restaurant',
           rewards_enabled: Boolean(data.rewards_enabled),
           rewards_points: data.rewards_points || 30,
@@ -138,6 +142,15 @@ function RestaurantAdmin() {
               value={form.delivery_time}
               onChange={e => update('delivery_time', e.target.value)}
             />
+          </label>
+
+          <label className="admin-label">
+            Opening hours
+            <small>Customers can schedule an order for later today or tomorrow, at any time inside these hours. If you close after midnight, just enter that time (for example 02:00).</small>
+            <div className="admin-hours">
+              <span>Open <input type="time" className="admin-select" value={form.open_time} onChange={e => update('open_time', e.target.value)} /></span>
+              <span>Close <input type="time" className="admin-select" value={form.close_time} onChange={e => update('close_time', e.target.value)} /></span>
+            </div>
           </label>
 
           <label className="admin-label">

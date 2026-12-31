@@ -251,6 +251,7 @@ function KitchenPickup() {
                     ? <span className="rm-chip warn">Not paid · {payWord(order) === 'CASH' ? 'cash' : 'tap'}</span>
                     : <span className="rm-chip ok">Paid{order.payment_status === 'paid_in_store' ? ` · ${payWord(order) === 'CASH' ? 'cash' : 'tap'}` : ''}</span>}
                 </div>
+                {order.scheduled_for && <div className="rm-sched">Scheduled · {new Date(order.scheduled_for).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</div>}
                 <ul className="rm-items">
                   {order.items.map((item, k) => (<li key={k}><b>{item.quantity}</b><span>{item.name}</span></li>))}
                 </ul>

@@ -23,6 +23,10 @@ function Checkout() {
   const sayNote = (() => { try { return sessionStorage.getItem('appthru_sayit_note') || ''; } catch { return ''; } })();
   const [note, setNote] = useState(sayNote);
   const [showNote, setShowNote] = useState(Boolean(sayNote));
+  const [when, setWhen] = useState('now'); // 'now' or 'later'
+  const [slotDays, setSlotDays] = useState([]);
+  const [slotDay, setSlotDay] = useState('');
+  const [slotAt, setSlotAt] = useState('');
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
 
@@ -59,6 +63,18 @@ function Checkout() {
     fetch(`/api/restaurants/${rid}`).then(r => (r.ok ? r.json() : null))
       .then(r => { if (r) { setAcceptCash(r.accept_cash !== 0); setCustomerFee(Number(r.customer_fee) || 0); } }).catch(() => {});
   }, [rid]);
+
+  // Pickup times on offer; refreshed each time "Later" is chosen
+  useEffect(() => {
+    if (!rid || when !== 'later') return;
+    fetch(`/api/restaurants/${rid}/slots`).then(r => (r.ok ? r.json() : null)).then(d => {
+      const days = (d && d.days) || [];
+      setSlotDays(days);
+      setSlotDay(cur => (days.some(x => x.day === cur) ? cur : (days[0] ? days[0].day : '')));
+    }).catch(() => {});
+  }, [rid, when]);
+  const daySlots = (slotDays.find(d => d.day === slotDay) || { slots: [] }).slots;
+  const scheduledFor = when === 'later' ? slotAt : '';
 
   // Look up reward points once a full mobile number is entered
   const phoneDigits = phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
@@ -223,11 +239,12 @@ function Checkout() {
   const validPhone = (p) => p.replace(/\D/g, '').length >= 10;
 
   // Latest form values for the Apple Pay handler (it is registered once)
-  formRef.current = { name, phone, note, orderType, cart, rewardItem };
+  formRef.current = { name, phone, note, orderType, cart, rewardItem, when, scheduledFor };
 
   const validateForm = (f = formRef.current) => {
     if (!f.name.trim()) return 'Please enter your name.';
     if (!validPhone(f.phone)) return 'Please enter a valid 10-digit mobile number — we text you when your order is ready.';
+    if (f.when === 'later' && !f.scheduledFor) return 'Please choose a pickup time, or switch to "As soon as possible".';
     return '';
   };
 
@@ -248,6 +265,7 @@ function Checkout() {
         pay_first: paying,
         pay_method: paying ? 'card' : (f.payMethod === 'cash' ? 'cash' : undefined),
         reward_item_id: f.rewardItem || undefined,
+        scheduled_for: f.scheduledFor || undefined,
         fee_v: 2,
       }),
     });
@@ -296,7 +314,7 @@ function Checkout() {
 
   const handlePlaceOrder = async () => {
     setError('');
-    const v = validateForm({ name, phone, note, orderType, cart });
+    const v = validateForm({ name, phone, note, orderType, cart, when, scheduledFor });
     if (v) return setError(v);
     if (itemCount === 0 && !rewardItem) return setError(rewards && rewards.can_claim ? 'Choose your free item below, or add something from the menu.' : 'You do not have enough points to claim a reward yet. Add something from the menu to order.');
 
@@ -308,7 +326,7 @@ function Checkout() {
 
     setPlacing(true);
     try {
-      await createOrderAndPay(payingByCard ? elementsRef.current : null, { name, phone, note, orderType, cart, payMethod, rewardItem });
+      await createOrderAndPay(payingByCard ? elementsRef.current : null, { name, phone, note, orderType, cart, payMethod, rewardItem, when, scheduledFor });
     } catch (e) {
       setError(e.message || 'Failed to place order. Please try again.');
       setPlacing(false);
@@ -347,6 +365,32 @@ function Checkout() {
           {orderType === 'dinein' && (
             <p className="v2-note-hint">Seating is first-come, first-served — a table isn't guaranteed at busy times.</p>
           )}
+          <h3 className="v2-when-h">When?</h3>
+          <div className="v2-seg v2-when" role="radiogroup" aria-label="When">
+            <button type="button" role="radio" aria-checked={when === 'now'} className={when === 'now' ? 'on' : ''} onClick={() => setWhen('now')}>
+              <span className="t">As soon as possible</span>
+            </button>
+            <button type="button" role="radio" aria-checked={when === 'later'} className={when === 'later' ? 'on' : ''} onClick={() => setWhen('later')}>
+              <span className="t">Schedule for later</span>
+            </button>
+          </div>
+          {when === 'later' && (slotDays.length === 0
+            ? <p className="v2-note-hint">No pickup times are open right now. Choose "As soon as possible" instead.</p>
+            : (
+              <div className="v2-slots">
+                <div className="v2-slot-days">
+                  {slotDays.map(d => (
+                    <button type="button" key={d.day} className={slotDay === d.day ? 'on' : ''} onClick={() => { setSlotDay(d.day); setSlotAt(''); }}>{d.day}</button>
+                  ))}
+                </div>
+                <div className="v2-slot-times" role="listbox" aria-label="Pickup time">
+                  {daySlots.map(s => (
+                    <button type="button" key={s.at} role="option" aria-selected={slotAt === s.at} className={slotAt === s.at ? 'on' : ''} onClick={() => setSlotAt(s.at)}>{s.time}</button>
+                  ))}
+                </div>
+                <p className="v2-note-hint">{slotAt ? `We'll have it ready for ${slotDay.toLowerCase()} at ${(daySlots.find(s => s.at === slotAt) || {}).time}.` : 'Pick a time.'}</p>
+              </div>
+            ))}
         </section>
 
         <section className="v2-card">

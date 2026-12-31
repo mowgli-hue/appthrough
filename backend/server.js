@@ -7,6 +7,7 @@ const agent = require('./agent');
 const sms = require('./sms');
 const rewards = require('./rewards');
 const mods = require('./mods');
+const schedule = require('./schedule');
 const agentApi = require('./agentApi');
 const email = require('./email');
 const clover = require('./clover');
@@ -377,6 +378,13 @@ app.get('/api/restaurants', (req, res) => {
 });
 
 // Get single restaurant with menu
+// Pickup times a customer can schedule an order for (rest of today and tomorrow)
+app.get('/api/restaurants/:id/slots', (req, res) => {
+  const r = db.prepare('SELECT * FROM restaurants WHERE id = ? AND approved != 0').get(req.params.id);
+  if (!r) return res.status(404).json({ error: 'Restaurant not found' });
+  res.json(schedule.offer(r));
+});
+
 app.get('/api/restaurants/:id', (req, res) => {
   const restaurant = db.prepare('SELECT r.* FROM restaurants r WHERE r.id = ? AND r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL)').get(req.params.id);
   // Waiting for approval: only the restaurant itself can open its page
@@ -476,7 +484,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     customer_name,
     customer_phone,
   } = req.body;
-  const note = String(req.body.note || '').trim().slice(0, 300);
+  let note = String(req.body.note || '').trim().slice(0, 300);
 
   // A reward can be claimed on its own, so an order may have no paid items
   const claimOnly = Boolean(req.body.reward_item_id) && Array.isArray(items) && items.length === 0;
@@ -493,6 +501,15 @@ app.post('/api/orders', orderLimiter, (req, res) => {
   const restaurant = db.prepare('SELECT r.* FROM restaurants r WHERE r.id = ? AND r.id IN (SELECT restaurant_id FROM merchants WHERE restaurant_id IS NOT NULL) AND r.approved != 0').get(restaurant_id);
   if (!restaurant) {
     return res.status(404).json({ error: 'This restaurant is not taking orders' });
+  }
+
+  // Pickup later: the time must be one the restaurant is offering right now. It leads the
+  // note so it shows on every ticket and screen the order reaches.
+  let scheduled = null;
+  if (req.body.scheduled_for) {
+    scheduled = schedule.check(restaurant, req.body.scheduled_for);
+    if (!scheduled) return res.status(409).json({ error: 'That pickup time is no longer available. Pick another time.' });
+    note = `SCHEDULED for ${scheduled.short}${note ? `. ${note}` : ''}`.slice(0, 300);
   }
 
   // Prices and names always come from the menu, never from the request: a
@@ -586,6 +603,7 @@ app.post('/api/orders', orderLimiter, (req, res) => {
     freeOrder ? 'paid' : (payCash ? 'unpaid' : 'pending'), freeOrder ? 'reward' : (payCash ? 'cash' : (payFirst ? 'card' : null)),
   );
   if (platform_fee > 0) db.prepare('UPDATE orders SET platform_fee = ? WHERE id = ?').run(platform_fee, orderId);
+  if (scheduled) db.prepare('UPDATE orders SET scheduled_for = ? WHERE id = ?').run(scheduled.at, orderId);
   if (claim) {
     db.prepare('UPDATE orders SET reward_value = ? WHERE id = ?').run(claim.value, orderId);
     rewards.recordRedeem(restaurant, customer_phone, orderId, claim.points);
@@ -1226,6 +1244,8 @@ app.patch('/api/restaurants/:id/config', auth.authMiddleware, requireRestaurantO
   if (drive_thru_enabled !== undefined) { fields.push('drive_thru_enabled = ?'); values.push(drive_thru_enabled ? 1 : 0); }
   if (prep_minutes !== undefined) { fields.push('prep_minutes = ?'); values.push(Math.max(1, Math.min(180, parseInt(prep_minutes, 10) || 15))); }
   if (delivery_time !== undefined) { fields.push('delivery_time = ?'); values.push(String(delivery_time).slice(0, 30)); }
+  if (req.body.open_time !== undefined) { fields.push('open_time = ?'); values.push(schedule.cleanTime(req.body.open_time)); }
+  if (req.body.close_time !== undefined) { fields.push('close_time = ?'); values.push(schedule.cleanTime(req.body.close_time)); }
   if (notification_phone !== undefined) { fields.push('notification_phone = ?'); values.push(String(notification_phone).replace(/[^\d+]/g, '').slice(0, 20)); }
   if (req.body.image !== undefined) { fields.push('image = ?'); values.push(String(req.body.image).slice(0, 500)); }
   if (req.body.notification_email !== undefined) { fields.push('notification_email = ?'); values.push(String(req.body.notification_email).trim().slice(0, 120)); }

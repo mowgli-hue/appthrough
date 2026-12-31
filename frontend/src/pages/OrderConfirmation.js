@@ -220,7 +220,17 @@ function OrderConfirmation() {
           </div>
         )}
 
-        {order.queue_position > 0 && st === 'preparing' && (
+        {order.scheduled_for && st === 'preparing' && (
+          <div className="v2-card v2-eta">
+            <div className="big" style={{ fontSize: '1.25rem' }}>{new Date(order.scheduled_for).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</div>
+            <div>
+              <strong>Scheduled pickup</strong>
+              <small>{new Date(order.scheduled_for).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })} · we'll text you when it's ready</small>
+            </div>
+          </div>
+        )}
+
+        {!order.scheduled_for && order.queue_position > 0 && st === 'preparing' && (
           <div className="v2-card v2-eta">
             <div className="big">{order.estimated_minutes}<span style={{ fontSize: '.9rem' }}> min</span></div>
             <div>

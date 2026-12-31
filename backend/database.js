@@ -112,6 +112,7 @@ if (!menuCols.includes('available')) {
   db.exec('ALTER TABLE menu_items ADD COLUMN available INTEGER DEFAULT 1');
 }
 try { db.exec('ALTER TABLE menu_items ADD COLUMN modifiers TEXT'); } catch {}
+for (const sql of ['ALTER TABLE restaurants ADD COLUMN open_time TEXT', 'ALTER TABLE restaurants ADD COLUMN close_time TEXT', 'ALTER TABLE orders ADD COLUMN scheduled_for TEXT']) { try { db.exec(sql); } catch {} }
 
 
 // Merchants table for authentication
@@ -426,6 +427,14 @@ once('chaibar_kulcha_finger_food_v1', () => {
 once('chaibar_remove_mix_prantha_roll_v1', () => {
   const n = db.prepare("UPDATE menu_items SET available = 0 WHERE lower(name) IN ('mix prantha roll', 'mix parantha roll', 'mix paratha roll') AND restaurant_id IN (SELECT id FROM restaurants WHERE name LIKE 'The Chai Bar%')").run().changes;
   if (n) console.log(`[menu] Mix Prantha Roll switched off at ${n} Chai Bar locations`);
+});
+
+// Opening hours, used for the pickup times customers can schedule. From The Chai Bar's
+// own locations page; the owner can change them in Settings. Scott Road is not listed there.
+once('chaibar_hours_v1', () => {
+  const set = (like, open, close) => db.prepare("UPDATE restaurants SET open_time = ?, close_time = ? WHERE name LIKE ? AND coalesce(open_time, '') = ''").run(open, close, like).changes;
+  const n = set('The Chai Bar%King George%', '08:00', '02:00') + set('The Chai Bar%White Rock%', '12:00', '23:00');
+  if (n) console.log(`[hours] opening hours set for ${n} Chai Bar locations`);
 });
 
 once('chaibar_bc_menu_v1', () => {

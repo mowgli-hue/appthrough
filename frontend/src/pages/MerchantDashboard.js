@@ -249,7 +249,7 @@ function MerchantDashboard() {
               >
                 {newIds.has(o.id) && <div className="kitchen-new-badge">NEW ORDER — tap to stop ringing</div>}
                 <div className="po-top">
-                  <span className="po-code">{o.pickup_code}{o.order_type === 'dinein' && <span className="dinein-badge">DINE-IN</span>}{o.source === 'phone' && <span className="phone-badge">PHONE</span>}{o.pay_method === 'cash' && <span className="cash-badge">CASH</span>}</span>
+                  <span className="po-code">{o.pickup_code}{o.order_type === 'dinein' && <span className="dinein-badge">DINE-IN</span>}{o.source === 'phone' && <span className="phone-badge">PHONE</span>}{o.pay_method === 'cash' && <span className="cash-badge">CASH</span>}{o.scheduled_for && <span className="sched-badge">{'SCHEDULED ' + new Date(o.scheduled_for).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</span>}</span>
                   <span className={`po-time ${o.status === 'preparing' && minutesSince(o.created_at) > 45 ? 'kitchen-time-late' : ''}`}>{timeAgo(o.created_at)}</span>
                 </div>
                 <div className="po-customer">{o.customer_name || 'Guest'} · {o.customer_phone}</div>
